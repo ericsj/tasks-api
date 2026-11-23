@@ -1,0 +1,147 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"strconv"
+
+	"github.com/ericsj/tasks-api/internal/domain"
+	"github.com/ericsj/tasks-api/internal/repository"
+	"github.com/ericsj/tasks-api/internal/service"
+)
+
+type taskService interface {
+	Create(input domain.CreateTaskInput) (domain.Task, error)
+	Get(id int) (domain.Task, error)
+	List() ([]domain.Task, error)
+	Update(id int, input domain.UpdateTaskInput) (domain.Task, error)
+	Delete(id int) error
+}
+
+type TaskHandler struct {
+	service taskService
+}
+
+func NewTaskHandler(s taskService) *TaskHandler {
+	return &TaskHandler{
+		service: s,
+	}
+}
+
+func (h *TaskHandler) Register(mux *http.ServeMux) {
+	mux.HandleFunc("GET /tasks", h.list)
+	mux.HandleFunc("GET /tasks/{id}", h.get)
+	mux.HandleFunc("POST /tasks", h.create)
+	mux.HandleFunc("PUT /tasks/{id}", h.update)
+	mux.HandleFunc("DELETE /tasks/{id}", h.delete)
+}
+
+func (h *TaskHandler) list(w http.ResponseWriter, r *http.Request) {
+	tasks, err := h.service.List()
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, tasks)
+}
+
+func (h *TaskHandler) get(w http.ResponseWriter, r *http.Request) {
+	id, err := parseID(r)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	task, err := h.service.Get(id)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, task)
+}
+
+func (h *TaskHandler) update(w http.ResponseWriter, r *http.Request) {
+	id, err := parseID(r)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	var input domain.UpdateTaskInput
+	if err := decodeJSON(r, &input); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
+		return
+	}
+	updatedTask, err := h.service.Update(id, input)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, updatedTask)
+}
+
+func (h *TaskHandler) create(w http.ResponseWriter, r *http.Request) {
+	var input domain.CreateTaskInput
+	if err := decodeJSON(r, &input); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
+		return
+	}
+	createdTask, err := h.service.Create(input)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, createdTask)
+}
+
+func (h *TaskHandler) delete(w http.ResponseWriter, r *http.Request) {
+	id, err := parseID(r)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	if err := h.service.Delete(id); err != nil {
+		writeError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func writeJSON(w http.ResponseWriter, status int, value any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(value)
+}
+
+func parseID(r *http.Request) (int, error) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil || id <= 0 {
+		return 0, service.ErrInvalidInput
+	}
+	return id, nil
+}
+
+func writeError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, service.ErrInvalidInput):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid input"})
+	case errors.Is(err, repository.ErrNotFound):
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "internal error"})
+	default:
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
+	}
+}
+
+func decodeJSON(r *http.Request, dst any) error {
+	defer r.Body.Close()
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(dst); err != nil {
+		return err
+	}
+	var extra any
+	if err := decoder.Decode(&extra); err != io.EOF {
+		return errors.New("Body must contain exactly one JSON value")
+	}
+	return nil
+}
