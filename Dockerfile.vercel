@@ -1,0 +1,12 @@
+# step 1: compilation
+FROM golang:1.27-alpine AS build
+WORKDIR /SRC
+COPY . . 
+RUN go build -o /out/tasks-api ./cmd/api
+
+# step 2: small image to execute code
+FROM alpine:3.22
+COPY --from=build /out/tasks-api /usr/local/bin/tasks-api
+ENV PORT=80
+EXPOSE 80
+ENTRYPOINT ["/usr/local/bin/tasks-api"]
