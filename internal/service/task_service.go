@@ -33,7 +33,7 @@ func (s *TaskService) Create(input domain.CreateTaskInput) (domain.Task, error) 
 }
 
 func (s *TaskService) Get(id int) (domain.Task, error) {
-	if id < 1 {
+	if id <= 0 {
 		return domain.Task{}, ErrInvalidInput
 	}
 	return s.repo.GetById(id)
