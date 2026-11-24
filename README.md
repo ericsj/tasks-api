@@ -21,6 +21,8 @@ internal/
 
 **Prerequisites**: Go installed (version 1.27)
 
+### Running Locally
+
 1. Clone the repository and move to root folder
 
 2. Download dependencies
@@ -29,19 +31,19 @@ internal/
    go mod download
    ```
 
-3. Build the application
-
-   ```bash
-   go build ./cmd/api
-   ```
-
-4. Run the application
+3. Run the application
 
    ```bash
    go run ./cmd/api
    ```
 
-## Running tests
+### Building
+
+```bash
+go build ./cmd/api
+```
+
+### Running tests
 
 All tests:
 
@@ -54,3 +56,7 @@ All tests with verbose output:
 ```bash
 go test -v ./...
 ```
+
+## Data models and endpoint
+
+Run the API locally and go to <a href="http://localhost:8080/swagger">localhost:8080/swagger</a> page

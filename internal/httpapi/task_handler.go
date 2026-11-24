@@ -38,6 +38,12 @@ func (h *TaskHandler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /tasks/{id}", h.delete)
 }
 
+// ListTasks godoc
+// @Summary List tasks
+// @Tags  Tasks
+// @Produce json
+// @Success 200 {object} domain.Task
+// @Router /tasks [get]
 func (h *TaskHandler) list(w http.ResponseWriter, r *http.Request) {
 	tasks, err := h.service.List()
 	if err != nil {
@@ -47,6 +53,14 @@ func (h *TaskHandler) list(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, tasks)
 }
 
+// GetTaskByID godoc
+// @Summary Finds a task by ID
+// @Tags  Tasks
+// @Produce json
+// @Param id path int true "Task ID"
+// @Success 200 {object} domain.Task
+// @Failure 404 {object} ErrorResponse "Task not found"
+// @Router /tasks/{id} [get]
 func (h *TaskHandler) get(w http.ResponseWriter, r *http.Request) {
 	id, err := parseID(r)
 	if err != nil {
@@ -61,6 +75,15 @@ func (h *TaskHandler) get(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, task)
 }
 
+// CreateTask godoc
+// @Summary Updates a task
+// @Tags  Tasks
+// @Accept json
+// @Produce json
+// @Param request body domain.CreateTaskInput true "Task data"
+// @Success 200 {object} domain.Task
+// @Failure 400 {object} ErrorResponse "Invalid request body"
+// @Router /tasks/{id} [put]
 func (h *TaskHandler) update(w http.ResponseWriter, r *http.Request) {
 	id, err := parseID(r)
 	if err != nil {
@@ -80,6 +103,15 @@ func (h *TaskHandler) update(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, updatedTask)
 }
 
+// CreateTask godoc
+// @Summary Creates a new task
+// @Tags  Tasks
+// @Accept json
+// @Produce json
+// @Param request body domain.CreateTaskInput true "Task data"
+// @Success 201 {object} domain.Task
+// @Failure 400 {object} ErrorResponse "Invalid request body"
+// @Router /tasks [post]
 func (h *TaskHandler) create(w http.ResponseWriter, r *http.Request) {
 	var input domain.CreateTaskInput
 	if err := decodeJSON(r, &input); err != nil {
@@ -94,6 +126,13 @@ func (h *TaskHandler) create(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, createdTask)
 }
 
+// DeleteTask godoc
+// @Summary Deletes a task
+// @Tags  Tasks
+// @Param id path int true "Task ID"
+// @Success 204
+// @Failure 404 {object} ErrorResponse "Task not found"
+// @Router /tasks/{id} [delete]
 func (h *TaskHandler) delete(w http.ResponseWriter, r *http.Request) {
 	id, err := parseID(r)
 	if err != nil {
