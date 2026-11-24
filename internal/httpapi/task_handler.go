@@ -91,7 +91,7 @@ func (h *TaskHandler) create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, createdTask)
+	writeJSON(w, http.StatusCreated, createdTask)
 }
 
 func (h *TaskHandler) delete(w http.ResponseWriter, r *http.Request) {
@@ -126,7 +126,7 @@ func writeError(w http.ResponseWriter, err error) {
 	case errors.Is(err, service.ErrInvalidInput):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid input"})
 	case errors.Is(err, repository.ErrNotFound):
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "internal error"})
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
 	default:
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
 	}
