@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -29,9 +28,8 @@ func newHandler() http.Handler {
 	handler := httpapi.NewTaskHandler(service)
 	mux := http.NewServeMux()
 	handler.Register(mux)
-	formattedUrl := fmt.Sprintf("http://localhost:%s/swagger/doc.json",getPort())
 	mux.Handle("/swagger/", httpSwagger.Handler(
-		httpSwagger.URL(formattedUrl),
+		httpSwagger.URL("/swagger/doc.json"),
 	))
 	return mux
 }
@@ -42,11 +40,12 @@ func newHandler() http.Handler {
 // @host localhost:8080
 // @BasePath /
 func main() {
+	port := getPort()
 	server := &http.Server{
-		Addr:              ":" + getPort(),
+		Addr:              ":" + port,
 		Handler:           newHandler(),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
-	log.Printf("API listening on port %s", getPort())
+	log.Printf("API listening on port %s", port)
 	log.Fatal(server.ListenAndServe())
 }
