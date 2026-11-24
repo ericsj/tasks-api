@@ -35,7 +35,7 @@ func (r *MemoryTaskRepository) List() ([]domain.Task, error) {
 
 func (r *MemoryTaskRepository) GetById(id int) (domain.Task, error) {
 	r.mu.RLock()
-	defer r.mu.Unlock()
+	defer r.mu.RUnlock()
 	task, ok := r.tasks[id]
 	if !ok {
 		return domain.Task{}, ErrNotFound
