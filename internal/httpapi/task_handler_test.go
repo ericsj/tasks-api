@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -31,7 +32,7 @@ func createAndRegisterHandler(s *fakeTaskService) http.Handler {
 
 }
 
-func (s *fakeTaskService) Create(input domain.CreateTaskInput) (domain.Task, error) {
+func (s *fakeTaskService) Create(_ context.Context, input domain.CreateTaskInput) (domain.Task, error) {
 	task := domain.Task{
 		Title: input.Title,
 		Description: input.Description,
@@ -42,14 +43,14 @@ func (s *fakeTaskService) Create(input domain.CreateTaskInput) (domain.Task, err
 	return task, nil
 }
 
-func (s *fakeTaskService) Get(id int) (domain.Task, error) {
+func (s *fakeTaskService) Get(_ context.Context, id int) (domain.Task, error) {
 	task, ok := s.tasks[id]
 	if !ok {
 		return domain.Task{}, repository.ErrNotFound
 	}
 	return task, nil}
 
-func (s *fakeTaskService) List() ([]domain.Task, error) {
+func (s *fakeTaskService) List(_ context.Context) ([]domain.Task, error) {
 	result := make([]domain.Task, 0, len(s.tasks))
 	for _, task := range s.tasks {
 		result = append(result, task)
@@ -60,7 +61,7 @@ func (s *fakeTaskService) List() ([]domain.Task, error) {
 	return result, nil
 }
 
-func (s *fakeTaskService) Update(id int, input domain.UpdateTaskInput) (domain.Task, error) {
+func (s *fakeTaskService) Update(_ context.Context,id int, input domain.UpdateTaskInput) (domain.Task, error) {
 	if _, ok := s.tasks[id]; !ok {
 		return domain.Task{}, repository.ErrNotFound
 	}
@@ -73,7 +74,7 @@ func (s *fakeTaskService) Update(id int, input domain.UpdateTaskInput) (domain.T
 	return task, nil
 }
 
-func (s *fakeTaskService) Delete(id int) error {
+func (s *fakeTaskService) Delete(_ context.Context, id int) error {
 	if _, ok := s.tasks[id]; !ok {
 		return repository.ErrNotFound
 	}

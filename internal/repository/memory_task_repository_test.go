@@ -1,14 +1,16 @@
 package repository
 
 import (
+	"context"
 	"testing"
 
 	"github.com/ericsj/tasks-api/internal/domain"
 )
 
 func TestMemoryRepositoryList(t *testing.T) {
+    ctx := context.Background()
 	repository := NewMemoryTaskRepository()
-	_,err := repository.Create(domain.Task{
+	_,err := repository.Create(ctx, domain.Task{
 		ID: 1,
 		Title: "foo",
 		Description: "bar",
@@ -17,7 +19,7 @@ func TestMemoryRepositoryList(t *testing.T) {
 		t.Fatal(err)
 
 	}
-	tasks, err := repository.List()
+	tasks, err := repository.List(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,8 +33,9 @@ func TestMemoryRepositoryList(t *testing.T) {
 }
 
 func TestMemoryRepositoryCreate(t *testing.T) {
+    ctx := context.Background()
 	repository := NewMemoryTaskRepository()
-	got,err := repository.Create(domain.Task{
+	got,err := repository.Create(ctx, domain.Task{
 		ID: 1,
 		Title: "foo",
 		Description: "bar",
@@ -46,8 +49,9 @@ func TestMemoryRepositoryCreate(t *testing.T) {
 }
 
 func TestMemoryRepositoryUpdateFoundTask(t *testing.T) {
+    ctx := context.Background()
 	repository := NewMemoryTaskRepository()
-	_,err := repository.Create(domain.Task{
+	_,err := repository.Create(ctx, domain.Task{
 		ID: 1,
 		Title: "foo",
 		Description: "bar",
@@ -55,7 +59,7 @@ func TestMemoryRepositoryUpdateFoundTask(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got,err := repository.Update(domain.Task{
+	got,err := repository.Update(ctx, domain.Task{
 		ID: 1,
 		Title: "foo2",
 		Description: "bar2",
@@ -70,8 +74,9 @@ func TestMemoryRepositoryUpdateFoundTask(t *testing.T) {
 }
 
 func TestMemoryRepositoryUpdateNotFoundTask(t *testing.T) {
+    ctx := context.Background()
 	repository := NewMemoryTaskRepository()
-	got,err := repository.Update(domain.Task{
+	got,err := repository.Update(ctx, domain.Task{
 		ID: 1,
 		Title: "foo2",
 		Description: "bar2",
@@ -83,8 +88,9 @@ func TestMemoryRepositoryUpdateNotFoundTask(t *testing.T) {
 }
 
 func TestMemoryRepositoryGetByIdFoundTask(t *testing.T) {
+    ctx := context.Background()
 	repository := NewMemoryTaskRepository()
-	_,err := repository.Create(domain.Task{
+	_,err := repository.Create(ctx, domain.Task{
 		ID: 1,
 		Title: "foo",
 		Description: "bar",
@@ -92,7 +98,7 @@ func TestMemoryRepositoryGetByIdFoundTask(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got,err := repository.GetById(1)
+	got,err := repository.GetById(ctx, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,16 +108,18 @@ func TestMemoryRepositoryGetByIdFoundTask(t *testing.T) {
 }
 
 func TestMemoryRepositoryGetByIdNotFoundTask(t *testing.T) {
+    ctx := context.Background()
 	repository := NewMemoryTaskRepository()
-	_,err := repository.GetById(1)
+	_,err := repository.GetById(ctx, 1)
 	if err != ErrNotFound {
 		t.Fatalf("Expected to receive not found error. Error: %#v", err)
 	}
 }
 
 func TestMemoryRepositoryDelete(t *testing.T) {
+    ctx := context.Background()
 	repository := NewMemoryTaskRepository()
-	_,err := repository.Create(domain.Task{
+	_,err := repository.Create(ctx, domain.Task{
 		ID: 1,
 		Title: "foo",
 		Description: "bar",
@@ -119,11 +127,11 @@ func TestMemoryRepositoryDelete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = repository.Delete(1)
+	err = repository.Delete(ctx, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = repository.GetById(1)
+	_, err = repository.GetById(ctx, 1)
 	if err != ErrNotFound {
 		t.Fatalf("Delete() should delete the existing task")
 	}

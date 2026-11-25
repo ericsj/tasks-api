@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"sort"
 	"testing"
@@ -21,7 +22,7 @@ func newFakeTaskRepository() *fakeTaskRepository {
     }
 }
 
-func (f *fakeTaskRepository) List() ([]domain.Task, error) {
+func (f *fakeTaskRepository) List(_ context.Context) ([]domain.Task, error) {
 	result := make([]domain.Task, 0, len(f.tasks))
 	for _, task := range f.tasks {
 		result = append(result, task)
@@ -32,7 +33,7 @@ func (f *fakeTaskRepository) List() ([]domain.Task, error) {
 	return result, nil
 }
 
-func (r *fakeTaskRepository) GetById(id int) (domain.Task, error) {
+func (r *fakeTaskRepository) GetById(_ context.Context, id int) (domain.Task, error) {
 	task, ok := r.tasks[id]
 	if !ok {
 		return domain.Task{}, repository.ErrNotFound
@@ -40,14 +41,14 @@ func (r *fakeTaskRepository) GetById(id int) (domain.Task, error) {
 	return task, nil
 }
 
-func (r *fakeTaskRepository) Create(task domain.Task) (domain.Task, error) {
+func (r *fakeTaskRepository) Create(_ context.Context, task domain.Task) (domain.Task, error) {
 	task.ID = r.nextID
 	r.nextID++
 	r.tasks[task.ID] = task
 	return task, nil
 }
 
-func (r *fakeTaskRepository) Update(task domain.Task) (domain.Task, error) {
+func (r *fakeTaskRepository) Update(_ context.Context, task domain.Task) (domain.Task, error) {
 	if _, ok := r.tasks[task.ID]; !ok {
 		return domain.Task{}, repository.ErrNotFound
 	}
@@ -55,7 +56,7 @@ func (r *fakeTaskRepository) Update(task domain.Task) (domain.Task, error) {
 	return task, nil
 }
 
-func (r *fakeTaskRepository) Delete(id int) error {
+func (r *fakeTaskRepository) Delete(_ context.Context, id int) error {
 	if _, ok := r.tasks[id]; !ok {
 		return repository.ErrNotFound
 	}
@@ -64,8 +65,9 @@ func (r *fakeTaskRepository) Delete(id int) error {
 }
 
 func TestCreateTrimsFields(t *testing.T) {
+    ctx := context.Background()
     service := NewTaskService(newFakeTaskRepository())
-    got, err := service.Create(domain.CreateTaskInput{
+    got, err := service.Create(ctx, domain.CreateTaskInput{
         Title: "  foo ",
         Description: "  bar ",
     })
@@ -81,8 +83,9 @@ func TestCreateTrimsFields(t *testing.T) {
 }
 
 func TestCreateRejectsEmptyTitle(t *testing.T) {
+    ctx := context.Background()
     service := NewTaskService(newFakeTaskRepository())
-    _, err := service.Create(domain.CreateTaskInput{
+    _, err := service.Create(ctx, domain.CreateTaskInput{
         Title: "",
         Description: "  bar ",
     })
@@ -92,31 +95,34 @@ func TestCreateRejectsEmptyTitle(t *testing.T) {
 }
 
 func TestGetRejectsInvalidID(t *testing.T) {
+    ctx := context.Background()
     service := NewTaskService(newFakeTaskRepository())
-    _, err := service.Get(0)
+    _, err := service.Get(ctx, 0)
     if !errors.Is(err, ErrInvalidInput) {
         t.Fatalf("Get() should throw ErrInvalidInput when ID <= 0. Error received: %v", err)
     }
 }
 
 func TestGetReturnsFoundTask(t *testing.T) {
+    ctx := context.Background()
     service := NewTaskService(newFakeTaskRepository())
-    _, err := service.Get(1)
+    _, err := service.Get(ctx, 1)
     if err != repository.ErrNotFound {
         t.Fatalf("Expected to receive not found error. Received error: %v", err)
     }
 }
 
 func TestUpdateChangesTask(t *testing.T) {
+    ctx := context.Background()
     service := NewTaskService(newFakeTaskRepository())
-    _, err := service.Create(domain.CreateTaskInput{
+    _, err := service.Create(ctx, domain.CreateTaskInput{
         Title: "  foo ",
         Description: "  bar ",
     })
     if err != nil {
         t.Fatal(err)
     }
-    got, err := service.Update(1, domain.UpdateTaskInput{
+    got, err := service.Update(ctx, 1, domain.UpdateTaskInput{
         Title: "  foo2 ",
         Description: "  bar2 ",
         Done: true,

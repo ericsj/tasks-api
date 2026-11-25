@@ -1,0 +1,151 @@
+package repository
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/ericsj/tasks-api/internal/domain"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type PostgresTaskRepository struct {
+	pool *pgxpool.Pool
+}
+
+func NewPostgresTaskRepository(pool *pgxpool.Pool) *PostgresTaskRepository {
+	return &PostgresTaskRepository{
+		pool: pool,
+	}
+}
+
+func (r *PostgresTaskRepository) List(ctx context.Context) ([]domain.Task, error) {
+	const query = `
+		SELECT id, title, description, done
+		FROM tasks
+		ORDER BY id
+	`
+	rows, err := r.pool.Query(ctx, query)
+	if err != nil {
+		return nil, fmt.Errorf("list tasks: %w", err)
+	}
+	defer rows.Close()
+	tasks := make([]domain.Task, 0)
+	for rows.Next() {
+		var task domain.Task
+		if err := rows.Scan(
+			&task.ID,
+			&task.Title,
+			&task.Description,
+			&task.Done,
+		); err != nil {
+			return nil, fmt.Errorf("scan task: %w", err)
+		}
+		tasks = append(tasks,task)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate tasks: %w", err)
+	}
+	return tasks, nil
+}
+
+func (r *PostgresTaskRepository) GetById(ctx context.Context, id int) (domain.Task, error) {
+	const query = `
+		SELECT id, title, description, done
+		FROM tasks
+		WHERE id = $1
+	`
+	var task domain.Task
+	err := r.pool.QueryRow(ctx, query, id).Scan(
+		&task.ID,
+		&task.Title,
+		&task.Description,
+		&task.Done,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Task{}, ErrNotFound
+	}
+	if err != nil {
+		return domain.Task{}, fmt.Errorf("get task %d: %w", id, err)
+	}
+	return task, nil
+}
+
+func (r *PostgresTaskRepository) Create(ctx context.Context, task domain.Task) (domain.Task, error) {
+	const query = `
+		INSERT INTO tasks (title, description, done)
+		VALUES ($1, $2, $3)
+		RETURNING id, title, description, done
+	`	
+	var created domain.Task
+	err := r.pool.QueryRow(
+		ctx, query,
+		task.Title,
+		task.Description,
+		task.Done,
+	).Scan(
+		&created.ID,
+		&created.Title,
+		&created.Description,
+		&created.Done,
+	)
+	if err != nil {
+		return domain.Task{}, fmt.Errorf("Create task: %w", err)
+	}
+	return created, nil
+}
+
+func (r *PostgresTaskRepository) Update(ctx context.Context, task domain.Task) (domain.Task, error) {
+	const query = `
+		UPDATE tasks
+		SET title = $1, description = $2, done = $3
+		WHERE id = $4
+		RETURNING id, title, description, done
+	`	
+	var updated domain.Task
+	err := r.pool.QueryRow(
+		ctx, query,
+		task.Title,
+		task.Description,
+		task.Done,
+		task.ID,
+	).Scan(
+		&updated.ID,
+		&updated.Title,
+		&updated.Description,
+		&updated.Done,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Task{}, ErrNotFound
+	}
+	if err != nil {
+		return domain.Task{}, fmt.Errorf("Update task: %d, %w", task.ID, err)
+	}
+	return updated, nil
+}
+
+
+func (r *PostgresTaskRepository) Delete(ctx context.Context, id int) (error) {
+	const query = `
+		DELETE FROM tasks
+		WHERE id = $1
+		RETURNING id, title, description, done
+	`	
+	var deleted domain.Task
+	err := r.pool.QueryRow(ctx, query,id).Scan(
+		&deleted.ID,
+		&deleted.Title,
+		&deleted.Description,
+		&deleted.Done,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("Update task: %d, %w", id, err)
+	}
+	return nil
+}
+
+var _ TaskRepository = (*PostgresTaskRepository)(nil)

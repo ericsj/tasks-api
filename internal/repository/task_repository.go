@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"errors"
 
 	"github.com/ericsj/tasks-api/internal/domain"
@@ -9,9 +10,9 @@ import (
 var ErrNotFound = errors.New("task not found")
 
 type TaskRepository interface {
-	List() ([]domain.Task, error)
-	GetById(id int) (domain.Task, error)
-	Create(task domain.Task) (domain.Task, error)
-	Update(task domain.Task) (domain.Task, error)
-	Delete(id int) error
+	List(ctx context.Context) ([]domain.Task, error)
+	GetById(ctx context.Context, id int) (domain.Task, error)
+	Create(ctx context.Context, task domain.Task) (domain.Task, error)
+	Update(ctx context.Context, task domain.Task) (domain.Task, error)
+	Delete(ctx context.Context, id int) error
 }

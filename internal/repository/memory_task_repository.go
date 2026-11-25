@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"sort"
 	"sync"
 
@@ -20,7 +21,7 @@ func NewMemoryTaskRepository() *MemoryTaskRepository {
 	}
 }
 
-func (r *MemoryTaskRepository) List() ([]domain.Task, error) {
+func (r *MemoryTaskRepository) List(_ context.Context) ([]domain.Task, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	result := make([]domain.Task, 0, len(r.tasks))
@@ -33,7 +34,7 @@ func (r *MemoryTaskRepository) List() ([]domain.Task, error) {
 	return result, nil
 }
 
-func (r *MemoryTaskRepository) GetById(id int) (domain.Task, error) {
+func (r *MemoryTaskRepository) GetById(_ context.Context, id int) (domain.Task, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	task, ok := r.tasks[id]
@@ -43,7 +44,7 @@ func (r *MemoryTaskRepository) GetById(id int) (domain.Task, error) {
 	return task, nil
 }
 
-func (r *MemoryTaskRepository) Create(task domain.Task) (domain.Task, error) {
+func (r *MemoryTaskRepository) Create(_ context.Context, task domain.Task) (domain.Task, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	task.ID = r.nextID
@@ -52,7 +53,7 @@ func (r *MemoryTaskRepository) Create(task domain.Task) (domain.Task, error) {
 	return task, nil
 }
 
-func (r *MemoryTaskRepository) Update(task domain.Task) (domain.Task, error) {
+func (r *MemoryTaskRepository) Update(_ context.Context, task domain.Task) (domain.Task, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if _, ok := r.tasks[task.ID]; !ok {
@@ -62,7 +63,7 @@ func (r *MemoryTaskRepository) Update(task domain.Task) (domain.Task, error) {
 	return task, nil
 }
 
-func (r *MemoryTaskRepository) Delete(id int) error {
+func (r *MemoryTaskRepository) Delete(_ context.Context, id int) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if _, ok := r.tasks[id]; !ok {

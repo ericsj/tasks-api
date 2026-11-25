@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -13,11 +14,11 @@ import (
 )
 
 type taskService interface {
-	Create(input domain.CreateTaskInput) (domain.Task, error)
-	Get(id int) (domain.Task, error)
-	List() ([]domain.Task, error)
-	Update(id int, input domain.UpdateTaskInput) (domain.Task, error)
-	Delete(id int) error
+	Create(ctx context.Context,input domain.CreateTaskInput) (domain.Task, error)
+	Get(ctx context.Context, id int) (domain.Task, error)
+	List(ctx context.Context) ([]domain.Task, error)
+	Update(ctx context.Context, id int, input domain.UpdateTaskInput) (domain.Task, error)
+	Delete(ctx context.Context, id int) error
 }
 
 type TaskHandler struct {
@@ -45,7 +46,7 @@ func (h *TaskHandler) Register(mux *http.ServeMux) {
 // @Success 200 {object} domain.Task
 // @Router /tasks [get]
 func (h *TaskHandler) list(w http.ResponseWriter, r *http.Request) {
-	tasks, err := h.service.List()
+	tasks, err := h.service.List(r.Context())
 	if err != nil {
 		writeError(w, err)
 		return
@@ -67,7 +68,7 @@ func (h *TaskHandler) get(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	task, err := h.service.Get(id)
+	task, err := h.service.Get(r.Context(), id)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -95,7 +96,7 @@ func (h *TaskHandler) update(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
 		return
 	}
-	updatedTask, err := h.service.Update(id, input)
+	updatedTask, err := h.service.Update(r.Context(), id, input)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -118,7 +119,7 @@ func (h *TaskHandler) create(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
 		return
 	}
-	createdTask, err := h.service.Create(input)
+	createdTask, err := h.service.Create(r.Context(), input)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -139,7 +140,7 @@ func (h *TaskHandler) delete(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	if err := h.service.Delete(id); err != nil {
+	if err := h.service.Delete(r.Context(), id); err != nil {
 		writeError(w, err)
 		return
 	}

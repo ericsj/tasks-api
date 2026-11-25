@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"strings"
 
@@ -20,7 +21,7 @@ func NewTaskService(repo repository.TaskRepository) *TaskService {
 	}
 }
 
-func (s *TaskService) Create(input domain.CreateTaskInput) (domain.Task, error) {
+func (s *TaskService) Create(ctx context.Context, input domain.CreateTaskInput) (domain.Task, error) {
 	input.Title = strings.TrimSpace(input.Title)
 	if len(input.Title) == 0 {
 		return domain.Task{}, ErrInvalidInput
@@ -29,21 +30,21 @@ func (s *TaskService) Create(input domain.CreateTaskInput) (domain.Task, error) 
 		Title:       input.Title,
 		Description: strings.TrimSpace(input.Description),
 	}
-	return s.repo.Create(task)
+	return s.repo.Create(ctx, task)
 }
 
-func (s *TaskService) Get(id int) (domain.Task, error) {
+func (s *TaskService) Get(ctx context.Context, id int) (domain.Task, error) {
 	if id <= 0 {
 		return domain.Task{}, ErrInvalidInput
 	}
-	return s.repo.GetById(id)
+	return s.repo.GetById(ctx, id)
 }
 
-func (s *TaskService) List() ([]domain.Task, error) {
-	return s.repo.List()
+func (s *TaskService) List(ctx context.Context) ([]domain.Task, error) {
+	return s.repo.List(ctx)
 }
 
-func (s *TaskService) Update(id int, input domain.UpdateTaskInput) (domain.Task, error) {
+func (s *TaskService) Update(ctx context.Context, id int, input domain.UpdateTaskInput) (domain.Task, error) {
 	input.Title = strings.TrimSpace(input.Title)
 	if len(input.Title) == 0 || id <= 0 {
 		return domain.Task{}, ErrInvalidInput
@@ -54,12 +55,12 @@ func (s *TaskService) Update(id int, input domain.UpdateTaskInput) (domain.Task,
 		Description: strings.TrimSpace(input.Description),
 		Done:        input.Done,
 	}
-	return s.repo.Update(task)
+	return s.repo.Update(ctx, task)
 }
 
-func (s *TaskService) Delete(id int) error {
+func (s *TaskService) Delete(ctx context.Context, id int) error {
 	if id < 1 {
 		return ErrInvalidInput
 	}
-	return s.repo.Delete(id)
+	return s.repo.Delete(ctx, id)
 }
