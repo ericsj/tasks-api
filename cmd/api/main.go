@@ -1,12 +1,15 @@
 package main
 
 import (
+	"context"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
 	"time"
 
 	_ "github.com/ericsj/tasks-api/docs"
+	"github.com/jackc/pgx/v5/pgxpool"
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 
 	"github.com/ericsj/tasks-api/internal/httpapi"
@@ -22,8 +25,33 @@ func getPort() string {
 	return port
 }
 
-func newHandler() http.Handler {
-	repo := repository.NewMemoryTaskRepository()
+// @title Tasks API
+// @version 1.0
+// @description REST API for managing tasks
+// @host localhost:8080
+// @BasePath /
+func main () {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
+	dbUrl := os.Getenv("DATABASE_URL")
+	if dbUrl == "" {
+		return fmt.Errorf("Database URL not found in environment variables")
+	}
+	pool, err := pgxpool.New(context.Background(), dbUrl)
+	if err != nil {
+		return fmt.Errorf("Cannot connect to database, Error: %w", err)
+	}
+	defer pool.Close()
+	pingCtx, cancel := context.WithTimeout(context.Background(), 5 * time.Second)
+	defer cancel()
+	if err := pool.Ping(pingCtx); err != nil {
+		return fmt.Errorf("Error in Postgres connection: %w", err)
+	}
+	repo := repository.NewPostgresTaskRepository(pool)
 	service := service.NewTaskService(repo)
 	handler := httpapi.NewTaskHandler(service)
 	mux := http.NewServeMux()
@@ -31,21 +59,13 @@ func newHandler() http.Handler {
 	mux.Handle("/swagger/", httpSwagger.Handler(
 		httpSwagger.URL("/swagger/doc.json"),
 	))
-	return mux
-}
-
-// @title Tasks API
-// @version 1.0
-// @description REST API for managing tasks
-// @host localhost:8080
-// @BasePath /
-func main() {
 	port := getPort()
 	server := &http.Server{
 		Addr:              ":" + port,
-		Handler:           newHandler(),
+		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("API listening on port %s", port)
 	log.Fatal(server.ListenAndServe())
+	return nil
 }
