@@ -1,6 +1,6 @@
 # Tasks API
 
-A minimal REST API built with **Go** that handles CRUD operations for the task entity.
+A minimal REST API built with **Go** that handles CRUD operations for the task entity. For data storage it uses Postgres.
 
 ## Architecture
 
@@ -16,6 +16,14 @@ internal/
 ├── service business rules
 
 ```
+
+## Automated tests
+
+The project contains unit tests fo the httpapi, repository and service layers. Besides that, it contains E2E tests in the cmd/api folder. In the "Running tests" section below there are instructions on how to run them.
+
+## Data models and endpoints schema
+
+Run the API locally and go to <a href="https://tasks-api-869c.vercel.app/swagger/index.html">live demo Swagger page</a>
 
 ## Local Setup
 
@@ -45,6 +53,8 @@ internal/
    go run ./cmd/api
    ```
 
+6. Open in browser the Swagger page on address <a href="https://localhost:8080/swagger">localhost:8080/swagger</a> and test the API.
+
 ### Building
 
 ```bash
@@ -53,10 +63,22 @@ go build ./cmd/api
 
 ### Running tests
 
+**Trerequisite**: start database container
+
+```bash
+docker compose up -d
+```
+
 All tests:
 
 ```bash
 go test ./...
+```
+
+Tests of a single folder:
+
+```bash
+go test ./cmd/api
 ```
 
 All tests with verbose output:
@@ -64,7 +86,3 @@ All tests with verbose output:
 ```bash
 go test -v ./...
 ```
-
-## Data models and endpoint
-
-Run the API locally and go to <a href="http://localhost:8080/swagger">localhost:8080/swagger</a> page
