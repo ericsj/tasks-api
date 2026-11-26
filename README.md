@@ -1,6 +1,11 @@
 # Tasks API
 
-A minimal REST API built with **Go** that handles CRUD operations for the task entity. For data storage it uses Postgres.
+A minimal REST API built with **Go** that handles CRUD operations a tasks API. For data storage it uses Postgres. The task entity has the following attributes:
+
+- ID
+- Title
+- Description
+- Done
 
 ## Architecture
 
@@ -27,7 +32,7 @@ Run the API locally and go to <a href="https://tasks-api-869c.vercel.app/swagger
 
 ## Local Setup
 
-**Prerequisites**: Go installed (version 1.27)
+**Prerequisites**: Go (version 1.27) and Docker installed.
 
 ### Running Locally
 
