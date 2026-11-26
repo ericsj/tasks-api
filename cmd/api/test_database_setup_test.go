@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"sort"
@@ -81,11 +80,4 @@ func newTestPool(t *testing.T) *pgxpool.Pool {
 		}
 	}
 	return pool
-}
-
-func TestTasksHTTPFlow(t *testing.T) {
-	t.Parallel()
-	pool := newTestPool(t)
-	server := httptest.NewServer(newHttpHandler(pool))
-	defer server.Close()
 }

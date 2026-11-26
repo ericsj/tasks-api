@@ -31,7 +31,15 @@ internal/
    go mod download
    ```
 
-3. Run the application
+3. Create .env file and add environment variables (use .env.example as reference)
+
+4. Start database container
+
+   ```bash
+   docker compose up -d
+   ```
+
+5. Run the application
 
    ```bash
    go run ./cmd/api
