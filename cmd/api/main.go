@@ -36,6 +36,18 @@ func main () {
 	}
 }
 
+func newHttpHandler(pool *pgxpool.Pool) http.Handler {
+	repo := repository.NewPostgresTaskRepository(pool)
+	service := service.NewTaskService(repo)
+	handler := httpapi.NewTaskHandler(service)
+	mux := http.NewServeMux()
+	handler.Register(mux)
+	mux.Handle("/swagger/", httpSwagger.Handler(
+		httpSwagger.URL("/swagger/doc.json"),
+	))
+	return mux
+}
+
 func run() error {
 	dbUrl := os.Getenv("DATABASE_URL")
 	if dbUrl == "" {
@@ -51,18 +63,10 @@ func run() error {
 	if err := pool.Ping(pingCtx); err != nil {
 		return fmt.Errorf("Error in Postgres connection: %w", err)
 	}
-	repo := repository.NewPostgresTaskRepository(pool)
-	service := service.NewTaskService(repo)
-	handler := httpapi.NewTaskHandler(service)
-	mux := http.NewServeMux()
-	handler.Register(mux)
-	mux.Handle("/swagger/", httpSwagger.Handler(
-		httpSwagger.URL("/swagger/doc.json"),
-	))
 	port := getPort()
 	server := &http.Server{
 		Addr:              ":" + port,
-		Handler:           mux,
+		Handler:           newHttpHandler(pool),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("API listening on port %s", port)
