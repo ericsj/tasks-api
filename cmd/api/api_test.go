@@ -24,6 +24,7 @@ var createBody = fmt.Sprintf(`{"title": "%s", "description": "%s"}`,createTaskMo
 var modifyBody = fmt.Sprintf(`{"title": "%s", "description": "%s"}`,modifyTaskMock.Title,modifyTaskMock.Description)
 
 func setup(t *testing.T) (*httptest.Server, *http.Client) {
+	t.Helper()
 	t.Parallel()
 	pool := newTestPool(t)
 	server := httptest.NewServer(newHttpHandler(pool))
@@ -33,9 +34,11 @@ func setup(t *testing.T) (*httptest.Server, *http.Client) {
 }
 
 func setupAndCreateTask(t *testing.T) (*httptest.Server, *http.Client) {
+	t.Helper()
 	server, client := setup(t)
 	resp, err := client.Post(server.URL + "/tasks", "application/json",strings.NewReader(createBody))
 	if err != nil { t.Fatal(err)}
+	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("Want status code 201; received: %v",resp.Status)
 	}
@@ -45,8 +48,9 @@ func setupAndCreateTask(t *testing.T) (*httptest.Server, *http.Client) {
 func TestTasksApiPost(t *testing.T) {
 	server, client := setup(t)
 	body := fmt.Sprintf(`{"title": "%s", "description": "%s"}`,createTaskMock.Title,createTaskMock.Description)
-	resp, err := client.Post(server.URL + "/tasks", "application.json",strings.NewReader(body))
+	resp, err := client.Post(server.URL + "/tasks", "application/json",strings.NewReader(body))
 	if err != nil { t.Fatal(err)}
+	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusCreated {
 		t.Fatalf("Want status code 201; received: %v",resp.Status)
 	}
@@ -63,6 +67,7 @@ func TestTasksApiGetById(t *testing.T) {
 	server, client := setupAndCreateTask(t)
 	resp, err := client.Get(server.URL + "/tasks/1")
 	if err != nil { t.Fatal(err)}
+	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("Want status code 200; received: %v",resp.Status)
 	}
@@ -79,6 +84,7 @@ func TestTasksApiList(t *testing.T) {
 	server, client := setupAndCreateTask(t)
 	resp, err := client.Get(server.URL + "/tasks")
 	if err != nil { t.Fatal(err)}
+	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("Want status code 200; received: %v",resp.Status)
 	}
@@ -101,12 +107,17 @@ func TestTasksApiUpdate(t *testing.T) {
 	if err != nil { t.Fatal(err)}
 	resp,err := client.Do(req)
 	if err != nil { t.Fatal(err)}
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("Want status code 200; received: %v",resp.Status)
+	}
+	defer resp.Body.Close()
 	// Verify updated resource
 	resp, err = client.Get(server.URL + "/tasks/1")
 	if err != nil { t.Fatal(err)}
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("Want status code 200; received: %v",resp.Status)
 	}
+	defer resp.Body.Close()
 	var getByIdResponseTask domain.Task
 	if err := json.NewDecoder(resp.Body).Decode(&getByIdResponseTask); err != nil {
 		t.Fatalf("error decoding GET response: %v", err)
@@ -118,11 +129,19 @@ func TestTasksApiUpdate(t *testing.T) {
 
 func TestTasksApiDelete(t *testing.T) {
 	server, client := setupAndCreateTask(t)
+	// delete resource
 	req, err := http.NewRequest(http.MethodDelete, server.URL + "/tasks/1",nil)
 	if err != nil { t.Fatal(err)}
 	resp,err := client.Do(req)
+	if err != nil { t.Fatal(err)}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("Want status code 204; received: %v",resp.Status)
+	}
+	// check if it was not found
 	resp, err = client.Get(server.URL + "/tasks/1")
 	if err != nil { t.Fatal(err)}
+	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("Want status code 404; received: %v",resp.Status)
 	}
