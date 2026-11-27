@@ -40,8 +40,8 @@ func (s *TaskService) Get(ctx context.Context, id int) (domain.Task, error) {
 	return s.repo.GetById(ctx, id)
 }
 
-func (s *TaskService) List(ctx context.Context) ([]domain.Task, error) {
-	return s.repo.List(ctx)
+func (s *TaskService) List(ctx context.Context, afterId, limit int) ([]domain.Task, bool, error) {
+	return s.repo.List(ctx, afterId, limit)
 }
 
 func (s *TaskService) Update(ctx context.Context, id int, input domain.UpdateTaskInput) (domain.Task, error) {

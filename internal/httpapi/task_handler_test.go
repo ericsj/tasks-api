@@ -50,7 +50,7 @@ func (s *fakeTaskService) Get(_ context.Context, id int) (domain.Task, error) {
 	}
 	return task, nil}
 
-func (s *fakeTaskService) List(_ context.Context) ([]domain.Task, error) {
+func (s *fakeTaskService) List(_ context.Context, cursor, limit int) ([]domain.Task, bool, error) {
 	result := make([]domain.Task, 0, len(s.tasks))
 	for _, task := range s.tasks {
 		result = append(result, task)
@@ -58,7 +58,7 @@ func (s *fakeTaskService) List(_ context.Context) ([]domain.Task, error) {
 	sort.Slice(result, func(i, j int) bool {
 		return result[i].ID < result[j].ID
 	})
-	return result, nil
+	return result, false, nil
 }
 
 func (s *fakeTaskService) Update(_ context.Context,id int, input domain.UpdateTaskInput) (domain.Task, error) {

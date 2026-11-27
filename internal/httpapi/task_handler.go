@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -9,17 +8,10 @@ import (
 	"strconv"
 
 	"github.com/ericsj/tasks-api/internal/domain"
+	"github.com/ericsj/tasks-api/internal/httpapi/httputils"
 	"github.com/ericsj/tasks-api/internal/repository"
 	"github.com/ericsj/tasks-api/internal/service"
 )
-
-type taskService interface {
-	Create(ctx context.Context,input domain.CreateTaskInput) (domain.Task, error)
-	Get(ctx context.Context, id int) (domain.Task, error)
-	List(ctx context.Context) ([]domain.Task, error)
-	Update(ctx context.Context, id int, input domain.UpdateTaskInput) (domain.Task, error)
-	Delete(ctx context.Context, id int) error
-}
 
 type TaskHandler struct {
 	service taskService
@@ -46,12 +38,32 @@ func (h *TaskHandler) Register(mux *http.ServeMux) {
 // @Success 200 {object} domain.Task
 // @Router /tasks [get]
 func (h *TaskHandler) list(w http.ResponseWriter, r *http.Request) {
-	tasks, err := h.service.List(r.Context())
+	decodedCursor, err := httputils.DecodeCursor(r)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, tasks)
+	validatedLimit, err := httputils.DecodeAndValidateLimit(r)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	tasks, hasMore, err := h.service.List(r.Context(), decodedCursor, validatedLimit)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+	var encodedCursor *string
+	if hasMore == true {
+		lastTaskID := tasks[len(tasks) - 1].ID
+		encodedCursorVar := httputils.EncodeCursor(lastTaskID + 1)
+		encodedCursor = &encodedCursorVar
+	}
+	responseBody := listResponseBody{
+		Data: tasks,
+		NextCursor: encodedCursor,
+	}
+	writeJSON(w, http.StatusOK, responseBody)
 }
 
 // GetTaskByID godoc
@@ -167,6 +179,12 @@ func writeError(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid input"})
 	case errors.Is(err, repository.ErrNotFound):
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+	case errors.Is(err, httputils.ErrInvalidCursor):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid cursor"})
+		case errors.Is(err, httputils.InvalidLimitErr):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid limit"})
+	case errors.Is(err, httputils.InvalidLimitRangeErr):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid limit range. Limit value should be between 1 and 100 (inclusive)"})
 	default:
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
 	}

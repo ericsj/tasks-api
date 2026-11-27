@@ -22,7 +22,7 @@ func newFakeTaskRepository() *fakeTaskRepository {
     }
 }
 
-func (f *fakeTaskRepository) List(_ context.Context) ([]domain.Task, error) {
+func (f *fakeTaskRepository) List(_ context.Context, cursor, limit int) ([]domain.Task, bool, error) {
 	result := make([]domain.Task, 0, len(f.tasks))
 	for _, task := range f.tasks {
 		result = append(result, task)
@@ -30,7 +30,7 @@ func (f *fakeTaskRepository) List(_ context.Context) ([]domain.Task, error) {
 	sort.Slice(result, func(i, j int) bool {
 		return result[i].ID < result[j].ID
 	})
-	return result, nil
+	return result, false, nil
 }
 
 func (r *fakeTaskRepository) GetById(_ context.Context, id int) (domain.Task, error) {

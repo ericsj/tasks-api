@@ -1,0 +1,20 @@
+package httpapi
+
+import (
+	"context"
+
+	"github.com/ericsj/tasks-api/internal/domain"
+)
+
+type taskService interface {
+	Create(ctx context.Context,input domain.CreateTaskInput) (domain.Task, error)
+	Get(ctx context.Context, id int) (domain.Task, error)
+	List(ctx context.Context, afterId, limit int) ([]domain.Task, bool, error)
+	Update(ctx context.Context, id int, input domain.UpdateTaskInput) (domain.Task, error)
+	Delete(ctx context.Context, id int) error
+}
+
+type listResponseBody struct {
+	Data []domain.Task `json:"data"`
+	NextCursor *string `json:"nextCursor"`
+}

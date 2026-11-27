@@ -66,7 +66,7 @@ func TestPostgresTaskRepositoryList(t *testing.T) {
 	if !validateTask(created,taskMock, 1) {
 		t.Fatalf("Create(): Returned created task values are not matching the ones given as argument to Create(). Returned task: %#v",created)
 	}
-	loaded, err := repo.List(ctx)
+	loaded, hasMore, err := repo.List(ctx, 0,1)
 	if err != nil {
 		t.Fatalf("List() task ID: %v. Error: %v", created.ID, err)
 	}
@@ -75,6 +75,9 @@ func TestPostgresTaskRepositoryList(t *testing.T) {
 	}
 	if !validateTask(taskMock, loaded[0], 1) {
 		t.Fatalf("List(): task values are not matching the ones given as argument to Create(). Returned task: %#v",created)
+	}
+	if hasMore != false {
+		t.Fatalf("List() Expected hasMore to be false")
 	}
 }
 

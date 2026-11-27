@@ -20,15 +20,17 @@ func NewPostgresTaskRepository(pool *pgxpool.Pool) *PostgresTaskRepository {
 	}
 }
 
-func (r *PostgresTaskRepository) List(ctx context.Context) ([]domain.Task, error) {
+func (r *PostgresTaskRepository) List(ctx context.Context, afterId, limit int) ([]domain.Task, bool, error) {
 	const query = `
 		SELECT id, title, description, done
 		FROM tasks
+		WHERE id > $1
 		ORDER BY id
+		LIMIT $2
 	`
-	rows, err := r.pool.Query(ctx, query)
+	rows, err := r.pool.Query(ctx, query, afterId,limit + 1)
 	if err != nil {
-		return nil, fmt.Errorf("list tasks: %w", err)
+		return nil, false, fmt.Errorf("list tasks: %w", err)
 	}
 	defer rows.Close()
 	tasks := make([]domain.Task, 0)
@@ -40,14 +42,16 @@ func (r *PostgresTaskRepository) List(ctx context.Context) ([]domain.Task, error
 			&task.Description,
 			&task.Done,
 		); err != nil {
-			return nil, fmt.Errorf("scan task: %w", err)
+			return nil, false, fmt.Errorf("scan task: %w", false, err)
 		}
 		tasks = append(tasks,task)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate tasks: %w", err)
+		return nil, false, fmt.Errorf("iterate tasks: %w", false,  err)
 	}
-	return tasks, nil
+	hasMore := len(tasks) > limit
+	if hasMore { tasks = tasks[:limit] }
+	return tasks, hasMore, nil
 }
 
 func (r *PostgresTaskRepository) GetById(ctx context.Context, id int) (domain.Task, error) {
