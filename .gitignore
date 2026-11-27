@@ -1,4 +1,5 @@
 /api
 .env.*
 .env
+!.env.test
 !.env.example
