@@ -42,12 +42,12 @@ func (r *PostgresTaskRepository) List(ctx context.Context, afterId, limit int) (
 			&task.Description,
 			&task.Done,
 		); err != nil {
-			return nil, false, fmt.Errorf("scan task: %w", false, err)
+			return nil, false, fmt.Errorf("scan task: %w", err)
 		}
 		tasks = append(tasks,task)
 	}
 	if err := rows.Err(); err != nil {
-		return nil, false, fmt.Errorf("iterate tasks: %w", false,  err)
+		return nil, false, fmt.Errorf("iterate tasks: %w",  err)
 	}
 	hasMore := len(tasks) > limit
 	if hasMore { tasks = tasks[:limit] }

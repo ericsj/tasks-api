@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/ericsj/tasks-api/internal/domain"
+	"github.com/ericsj/tasks-api/internal/httpapi"
 )
 
 var createTaskMock = domain.Task{
@@ -122,15 +123,16 @@ func TestTasksApiList(t *testing.T) {
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("Want status code 200; received: %v",resp.Status)
 	}
-	var listTasksResponse []domain.Task
+	var listTasksResponse httpapi.ListResponseBody
 	if err := json.NewDecoder(resp.Body).Decode(&listTasksResponse); err != nil {
 		t.Fatalf("error decoding GET response: %v", err)
 	}
-	if len(listTasksResponse) != 1 {
-		t.Fatalf("list tasks is returning: %d. Expected one task", len(listTasksResponse))
+	taskList := listTasksResponse.Data
+	if len(taskList) != 1 {
+		t.Fatalf("list tasks is returning: %d. Expected one task", len(taskList))
 	}
-	if listTasksResponse[0].Title != createTaskMock.Title || listTasksResponse[0].Description != createTaskMock.Description {
-		t.Fatalf("mismatching task values between request and response body. Returned: %v", listTasksResponse)
+	if taskList[0].Title != createTaskMock.Title || taskList[0].Description != createTaskMock.Description {
+		t.Fatalf("mismatching task values between request and response body. Returned: %v", taskList)
 	}
 }
 

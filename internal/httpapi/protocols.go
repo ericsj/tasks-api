@@ -14,7 +14,7 @@ type taskService interface {
 	Delete(ctx context.Context, id int) error
 }
 
-type listResponseBody struct {
+type ListResponseBody struct {
 	Data []domain.Task `json:"data"`
 	NextCursor *string `json:"nextCursor"`
 }

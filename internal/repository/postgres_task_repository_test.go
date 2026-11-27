@@ -63,7 +63,7 @@ func TestPostgresTaskRepositoryList(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create(): %v", err)
 	}
-	if !validateTask(created,taskMock, 1) {
+	if !validateTask(taskMock, created, 1) {
 		t.Fatalf("Create(): Returned created task values are not matching the ones given as argument to Create(). Returned task: %#v",created)
 	}
 	loaded, hasMore, err := repo.List(ctx, 0,1)
@@ -81,7 +81,7 @@ func TestPostgresTaskRepositoryList(t *testing.T) {
 	}
 }
 
-func TestPostgresTaskRepositoryCreateGetByIdFound(t *testing.T) {
+func TestPostgresTaskRepositoryGetByIdFound(t *testing.T) {
 	taskMock,_ := createMocks()
 	ctx, repo := setupRepo(t)
 	created, err := repo.Create(ctx, taskMock)
@@ -97,7 +97,7 @@ func TestPostgresTaskRepositoryCreateGetByIdFound(t *testing.T) {
 	}
 }
 
-func TestPostgresTaskRepositoryCreateGetByIdNotFound(t *testing.T) {
+func TestPostgresTaskRepositoryGetByIdNotFound(t *testing.T) {
 	ctx, repo := setupRepo(t)
 	_, err := repo.GetById(ctx, 999)
 	if !errors.Is(err, ErrNotFound) {

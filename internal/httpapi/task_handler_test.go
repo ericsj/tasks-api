@@ -153,11 +153,11 @@ func TestHandlerList(t *testing.T) {
 	if responseWritter.Code != http.StatusOK {
 		t.Fatalf("status = %d; want 200", responseWritter.Code)
 	}
-	var got []domain.Task
+	var got ListResponseBody
 	if err := json.NewDecoder(responseWritter.Body).Decode(&got); err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 2 {
+	if len(got.Data) != 2 {
 		t.Fatalf("Expected lenght of response to match number of tasks. Body: %#v", got)
 }}
 

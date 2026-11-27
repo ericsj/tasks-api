@@ -59,7 +59,7 @@ func (h *TaskHandler) list(w http.ResponseWriter, r *http.Request) {
 		encodedCursorVar := httputils.EncodeCursor(lastTaskID + 1)
 		encodedCursor = &encodedCursorVar
 	}
-	responseBody := listResponseBody{
+	responseBody := ListResponseBody{
 		Data: tasks,
 		NextCursor: encodedCursor,
 	}
