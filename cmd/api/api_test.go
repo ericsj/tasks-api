@@ -45,7 +45,7 @@ func setupAndCreateTask(t *testing.T) (*httptest.Server, *http.Client) {
 	return server, client
 }
 
-func TestTasksApiPost(t *testing.T) {
+func TestTasksApiPostValidInput(t *testing.T) {
 	server, client := setup(t)
 	body := fmt.Sprintf(`{"title": "%s", "description": "%s"}`,createTaskMock.Title,createTaskMock.Description)
 	resp, err := client.Post(server.URL + "/tasks", "application/json",strings.NewReader(body))
@@ -60,6 +60,40 @@ func TestTasksApiPost(t *testing.T) {
 	}
 	if created.Title != createTaskMock.Title || created.Description != createTaskMock.Description {
 		t.Fatalf("mismatching task values between request and response body. Returned: %v", created)
+	}
+}
+
+func TestTasksApiPostInValidInputWrongKey(t *testing.T) {
+	server, client := setup(t)
+	body := fmt.Sprintf(`{"title": "%s", "desc": "%s"}`,createTaskMock.Title,createTaskMock.Description)
+	resp, err := client.Post(server.URL + "/tasks", "application/json",strings.NewReader(body))
+	if err != nil { t.Fatal(err)}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("Want status code 400; received: %v",resp.Status)
+	}
+}
+
+func TestTasksApiPostInValidEmptyTitle(t *testing.T) {
+	server, client := setup(t)
+	body := fmt.Sprintf(`{"title": "", "description": "%s"}`,createTaskMock.Description)
+	resp, err := client.Post(server.URL + "/tasks", "application/json",strings.NewReader(body))
+	if err != nil { t.Fatal(err)}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("Want status code 400; received: %v",resp.Status)
+	}
+}
+
+
+func TestTasksApiPostBrokenJSON(t *testing.T) {
+	server, client := setup(t)
+	body := fmt.Sprintf(`{"title": "%s", "des}`,createTaskMock.Title)
+	resp, err := client.Post(server.URL + "/tasks", "application/json",strings.NewReader(body))
+	if err != nil { t.Fatal(err)}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("Want status code 400; received: %v",resp.Status)
 	}
 }
 
@@ -100,7 +134,7 @@ func TestTasksApiList(t *testing.T) {
 	}
 }
 
-func TestTasksApiUpdate(t *testing.T) {
+func TestTasksApiUpdateSuccess(t *testing.T) {
 	server, client := setupAndCreateTask(t)
 	// Update resource
 	req, err := http.NewRequest(http.MethodPut, server.URL+"/tasks/1", strings.NewReader(modifyBody))
@@ -125,6 +159,19 @@ func TestTasksApiUpdate(t *testing.T) {
 	if getByIdResponseTask.Title != modifyTaskMock.Title || getByIdResponseTask.Description != modifyTaskMock.Description {
 		t.Fatalf("mismatching task values between request and response body. Returned: %v", getByIdResponseTask)
 	}
+}
+
+func TestTasksApiUpdateInvalidId(t *testing.T) {
+	server, client := setupAndCreateTask(t)
+	// Update resource
+	req, err := http.NewRequest(http.MethodPut, server.URL+"/tasks/99", strings.NewReader(modifyBody))
+	if err != nil { t.Fatal(err)}
+	resp,err := client.Do(req)
+	if err != nil { t.Fatal(err)}
+	if resp.StatusCode != http.StatusNotFound {
+		t.Fatalf("Want status code 404; received: %v",resp.Status)
+	}
+	defer resp.Body.Close()
 }
 
 func TestTasksApiDelete(t *testing.T) {
