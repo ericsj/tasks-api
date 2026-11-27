@@ -56,7 +56,7 @@ func (h *TaskHandler) list(w http.ResponseWriter, r *http.Request) {
 	var encodedCursor *string
 	if hasMore == true {
 		lastTaskID := tasks[len(tasks) - 1].ID
-		encodedCursorVar := httputils.EncodeCursor(lastTaskID + 1)
+		encodedCursorVar := httputils.EncodeCursor(lastTaskID)
 		encodedCursor = &encodedCursorVar
 	}
 	responseBody := ListResponseBody{
