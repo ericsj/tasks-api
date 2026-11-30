@@ -17,11 +17,11 @@ The code is split into layers following clean architecture:
 cmd/
 ├── api/ entry point (main.go)
 internal/
-├── domain types
-├── httpapi connects the https requests to the appropriate services, and deals with their output
-├── repository data persistance layer
-├── auth JWT authentication and password encrypt/decrypt
-├── service business rules
+├── domain/ types
+├── httpapi/ connects the https requests to the appropriate services, and deals with their output
+├── repository/ data persistance layer
+├── auth/ JWT authentication and password encrypt/decrypt
+├── service/ business rules
 
 ```
 
