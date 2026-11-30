@@ -1,6 +1,8 @@
 # Tasks API
 
-A minimal REST API built with **Go** that handles CRUD operations a tasks API. For data storage it uses Postgres. The task entity has the following attributes:
+A REST API built with **Go** that handles CRUD operations a tasks API. For data storage it uses Postgres. It is protected by JWT authentication, and counts with cursor-based pagination.
+
+The task entity has the following attributes:
 
 - ID
 - Title
@@ -9,7 +11,7 @@ A minimal REST API built with **Go** that handles CRUD operations a tasks API. F
 
 ## Architecture
 
-The code is split into layers so business rules don't depend on the framework or the database:
+The code is split into layers following clean architecture:
 
 ```text
 cmd/
@@ -18,6 +20,7 @@ internal/
 ├── domain types
 ├── httpapi connects the https requests to the appropriate services, and deals with their output
 ├── repository data persistance layer
+├── auth JWT authentication and password encrypt/decrypt
 ├── service business rules
 
 ```
