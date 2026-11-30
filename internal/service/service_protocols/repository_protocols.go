@@ -1,4 +1,4 @@
-package repository
+package service_protocols
 
 import (
 	"context"
@@ -7,6 +7,15 @@ import (
 	"github.com/ericsj/tasks-api/internal/domain"
 )
 
+// User Respository
+var ErrUserAlreadyExists = errors.New("User already exists")
+
+type UserRepository interface {
+	GetByEmail(ctx context.Context,email, password string)(*domain.User, error)
+	Create(ctx context.Context, email, password string)(error)
+}
+
+// Task Respository
 var ErrNotFound = errors.New("task not found")
 
 type TaskRepository interface {

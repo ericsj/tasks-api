@@ -9,8 +9,8 @@ import (
 
 	"github.com/ericsj/tasks-api/internal/domain"
 	"github.com/ericsj/tasks-api/internal/httpapi/httputils"
-	"github.com/ericsj/tasks-api/internal/repository"
 	"github.com/ericsj/tasks-api/internal/service"
+	"github.com/ericsj/tasks-api/internal/service/service_protocols"
 )
 
 type TaskHandler struct {
@@ -177,7 +177,7 @@ func writeError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, service.ErrInvalidInput):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid input"})
-	case errors.Is(err, repository.ErrNotFound):
+	case errors.Is(err, service_protocols.ErrNotFound):
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
 	case errors.Is(err, httputils.ErrInvalidCursor):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid cursor"})
