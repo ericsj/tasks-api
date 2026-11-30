@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/ericsj/tasks-api/internal/domain"
-	"github.com/ericsj/tasks-api/internal/service/service_protocols"
+	"github.com/ericsj/tasks-api/internal/service/service_deps"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -69,7 +69,7 @@ func (r *PostgresTaskRepository) GetById(ctx context.Context, id int) (domain.Ta
 		&task.Done,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return domain.Task{}, service_protocols.ErrNotFound
+		return domain.Task{}, service_deps.ErrNotFound
 	}
 	if err != nil {
 		return domain.Task{}, fmt.Errorf("get task %d: %w", id, err)
@@ -122,7 +122,7 @@ func (r *PostgresTaskRepository) Update(ctx context.Context, task domain.Task) (
 		&updated.Done,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return domain.Task{}, service_protocols.ErrNotFound
+		return domain.Task{}, service_deps.ErrNotFound
 	}
 	if err != nil {
 		return domain.Task{}, fmt.Errorf("Update task: %d, %w", task.ID, err)
@@ -145,7 +145,7 @@ func (r *PostgresTaskRepository) Delete(ctx context.Context, id int) (error) {
 		&deleted.Done,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return service_protocols.ErrNotFound
+		return service_deps.ErrNotFound
 	}
 	if err != nil {
 		return fmt.Errorf("Update task: %d, %w", id, err)
@@ -153,4 +153,4 @@ func (r *PostgresTaskRepository) Delete(ctx context.Context, id int) (error) {
 	return nil
 }
 
-var _ service_protocols.TaskRepository = (*PostgresTaskRepository)(nil)
+var _ service_deps.TaskRepository = (*PostgresTaskRepository)(nil)

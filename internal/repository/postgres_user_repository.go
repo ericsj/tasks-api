@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/ericsj/tasks-api/internal/domain"
-	"github.com/ericsj/tasks-api/internal/service/service_protocols"
+	"github.com/ericsj/tasks-api/internal/service/service_deps"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	// "golang.org/x/crypto/bcrypt"
@@ -31,7 +31,7 @@ func(r *UserPostgresRepository) GetByEmail(ctx context.Context, email, password 
 		&foundUser.PasswordHash,
 	)
 	if err == pgx.ErrNoRows {
-		return nil, service_protocols.ErrUserAlreadyExists
+		return nil, service_deps.ErrUserAlreadyExists
 	}
 	if err != nil { return  nil, err}
 	return &foundUser, nil
@@ -49,4 +49,4 @@ func (r *UserPostgresRepository) Create(ctx context.Context, email, passwordHash
 	return nil
 }
 
- var _ service_protocols.UserRepository = (*UserPostgresRepository)(nil)
+ var _ service_deps.UserRepository = (*UserPostgresRepository)(nil)

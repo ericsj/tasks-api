@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/ericsj/tasks-api/internal/domain"
-	"github.com/ericsj/tasks-api/internal/service/service_protocols"
+	"github.com/ericsj/tasks-api/internal/service/service_deps"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -101,7 +101,7 @@ func TestPostgresTaskRepositoryGetByIdFound(t *testing.T) {
 func TestPostgresTaskRepositoryGetByIdNotFound(t *testing.T) {
 	ctx, repo := setupRepo(t)
 	_, err := repo.GetById(ctx, 999)
-	if !errors.Is(err, service_protocols.ErrNotFound) {
+	if !errors.Is(err, service_deps.ErrNotFound) {
 		t.Fatalf("GetById() with invalid ID. task ID: %v. Error: %v", 999, err)
 	}
 }
@@ -140,7 +140,7 @@ func TestPostgresTaskRepositoryDelete(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Delete() task ID: %v. Error: %v", created.ID, err)
 	}
-	if _,err := repo.GetById(ctx, created.ID); err != service_protocols.ErrNotFound {
+	if _,err := repo.GetById(ctx, created.ID); err != service_deps.ErrNotFound {
 		t.Fatalf("Delete() task ID: %v: %v", created.ID, err)
 	}
 }

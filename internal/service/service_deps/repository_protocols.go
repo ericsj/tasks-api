@@ -1,4 +1,4 @@
-package service_protocols
+package service_deps
 
 import (
 	"context"

@@ -6,16 +6,16 @@ import (
 	"strings"
 
 	"github.com/ericsj/tasks-api/internal/domain"
-	"github.com/ericsj/tasks-api/internal/repository"
+	"github.com/ericsj/tasks-api/internal/service/service_deps"
 )
 
 var ErrInvalidInput = errors.New("invalid task input")
 
 type TaskService struct {
-	repo repository.TaskRepository
+	repo service_deps.TaskRepository
 }
 
-func NewTaskService(repo repository.TaskRepository) *TaskService {
+func NewTaskService(repo service_deps.TaskRepository) *TaskService {
 	return &TaskService{
 		repo: repo,
 	}

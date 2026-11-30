@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/ericsj/tasks-api/internal/domain"
-	"github.com/ericsj/tasks-api/internal/repository"
+	"github.com/ericsj/tasks-api/internal/service/service_deps"
 )
 
 type fakeTaskRepository struct {
@@ -36,7 +36,7 @@ func (f *fakeTaskRepository) List(_ context.Context, cursor, limit int) ([]domai
 func (r *fakeTaskRepository) GetById(_ context.Context, id int) (domain.Task, error) {
 	task, ok := r.tasks[id]
 	if !ok {
-		return domain.Task{}, repository.ErrNotFound
+		return domain.Task{}, service_deps.ErrNotFound
 	}
 	return task, nil
 }
@@ -50,7 +50,7 @@ func (r *fakeTaskRepository) Create(_ context.Context, task domain.Task) (domain
 
 func (r *fakeTaskRepository) Update(_ context.Context, task domain.Task) (domain.Task, error) {
 	if _, ok := r.tasks[task.ID]; !ok {
-		return domain.Task{}, repository.ErrNotFound
+		return domain.Task{}, service_deps.ErrNotFound
 	}
 	r.tasks[task.ID] = task
 	return task, nil
@@ -58,7 +58,7 @@ func (r *fakeTaskRepository) Update(_ context.Context, task domain.Task) (domain
 
 func (r *fakeTaskRepository) Delete(_ context.Context, id int) error {
 	if _, ok := r.tasks[id]; !ok {
-		return repository.ErrNotFound
+		return service_deps.ErrNotFound
 	}
 	delete(r.tasks, id)
 	return nil
@@ -107,7 +107,7 @@ func TestGetReturnsFoundTask(t *testing.T) {
     ctx := context.Background()
     service := NewTaskService(newFakeTaskRepository())
     _, err := service.Get(ctx, 1)
-    if err != repository.ErrNotFound {
+    if err != service_deps.ErrNotFound {
         t.Fatalf("Expected to receive not found error. Received error: %v", err)
     }
 }
