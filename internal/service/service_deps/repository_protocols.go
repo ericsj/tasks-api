@@ -11,8 +11,8 @@ import (
 var ErrUserAlreadyExists = errors.New("User already exists")
 
 type UserRepository interface {
-	GetByEmail(ctx context.Context,email, password string)(*domain.User, error)
-	Create(ctx context.Context, email, password string)(error)
+	GetByEmail(ctx context.Context,email string)(*domain.User, error)
+	Create(ctx context.Context, email, passwordHash string) (*domain.FilteredUserAttributes, error)
 }
 
 // Task Respository

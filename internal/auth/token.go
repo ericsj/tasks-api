@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/ericsj/tasks-api/internal/service/service_deps"
 	"github.com/golang-jwt/jwt/v5"
 )
 
@@ -61,3 +62,5 @@ func (m *TokenManager) Parse(raw string) (int, error) {
 	if err != nil || id <= 0 { return 0, errors.New("invalid subject") }
 	return id, nil
 }
+
+var _ service_deps.TokenManager = (*TokenManager)(nil)
