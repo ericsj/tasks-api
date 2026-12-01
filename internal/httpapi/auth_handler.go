@@ -52,7 +52,7 @@ func (h *AuthHandler) register(w http.ResponseWriter, r *http.Request) {
 // @Produce json
 // @Param request body domain.LoginInput true "Login credentials"
 // @Success 200
-// @Failure 401{object} ErrorResponse "Unauthorized"
+// @Failure 401 {object} ErrorResponse "Unauthorized"
 // @Failure 400 {object} ErrorResponse "Invalid request body"
 // @Router /login [post]
 func (h *AuthHandler) login(w http.ResponseWriter, r *http.Request) {

@@ -15,6 +15,7 @@ import (
 	"github.com/ericsj/tasks-api/internal/httpapi"
 	"github.com/ericsj/tasks-api/internal/repository"
 	"github.com/ericsj/tasks-api/internal/service"
+	"github.com/joho/godotenv"
 )
 
 func getPort() string {
@@ -31,6 +32,8 @@ func getPort() string {
 // @host localhost:8080
 // @BasePath /
 func main () {
+	err :=  godotenv.Load()
+	if err != nil {log.Println(".env file could not be loaded")}
 	if err := run(); err != nil {
 		log.Fatal(err)
 	}

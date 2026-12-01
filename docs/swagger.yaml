@@ -7,6 +7,20 @@ definitions:
       title:
         type: string
     type: object
+  domain.LoginInput:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  domain.RegisterInput:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
   domain.Task:
     properties:
       description:
@@ -30,6 +44,56 @@ info:
   title: Tasks API
   version: "1.0"
 paths:
+  /login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Login credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/domain.LoginInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      summary: Login
+      tags:
+      - Auth
+  /register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: User data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/domain.RegisterInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Invalid request body
+          schema:
+            $ref: '#/definitions/httpapi.ErrorResponse'
+      summary: Registers a new user
+      tags:
+      - Auth
   /tasks:
     get:
       produces:
