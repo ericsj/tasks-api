@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/ericsj/tasks-api/internal/domain"
-	"github.com/ericsj/tasks-api/internal/httpapi"
 )
 
 type fakeTaskRepository struct {
@@ -36,7 +35,7 @@ func (f *fakeTaskRepository) List(_ context.Context, cursor, limit int) ([]domai
 func (r *fakeTaskRepository) GetById(_ context.Context, id int) (domain.Task, error) {
 	task, ok := r.tasks[id]
 	if !ok {
-		return domain.Task{}, httpapi.ErrNotFound
+		return domain.Task{}, domain.ErrNotFound
 	}
 	return task, nil
 }
@@ -50,7 +49,7 @@ func (r *fakeTaskRepository) Create(_ context.Context, task domain.Task) (domain
 
 func (r *fakeTaskRepository) Update(_ context.Context, task domain.Task) (domain.Task, error) {
 	if _, ok := r.tasks[task.ID]; !ok {
-		return domain.Task{}, httpapi.ErrNotFound
+		return domain.Task{}, domain.ErrNotFound
 	}
 	r.tasks[task.ID] = task
 	return task, nil
@@ -58,7 +57,7 @@ func (r *fakeTaskRepository) Update(_ context.Context, task domain.Task) (domain
 
 func (r *fakeTaskRepository) Delete(_ context.Context, id int) error {
 	if _, ok := r.tasks[id]; !ok {
-		return httpapi.ErrNotFound
+		return domain.ErrNotFound
 	}
 	delete(r.tasks, id)
 	return nil
@@ -89,7 +88,7 @@ func TestCreateRejectsEmptyTitle(t *testing.T) {
         Title: "",
         Description: "  bar ",
     })
-    if !errors.Is(err, httpapi.ErrInvalidInput) {
+    if !errors.Is(err, domain.ErrInvalidTaskInput) {
         t.Fatalf("Create() should throw ErrInvalidInput when title is empty. Error received: %v", err)
     }
 }
@@ -98,7 +97,7 @@ func TestGetRejectsInvalidID(t *testing.T) {
     ctx := context.Background()
     service := NewTaskService(newFakeTaskRepository())
     _, err := service.Get(ctx, 0)
-    if !errors.Is(err, httpapi.ErrInvalidInput) {
+    if !errors.Is(err, domain.ErrInvalidTaskInput) {
         t.Fatalf("Get() should throw ErrInvalidInput when ID <= 0. Error received: %v", err)
     }
 }
@@ -107,7 +106,7 @@ func TestGetReturnsFoundTask(t *testing.T) {
     ctx := context.Background()
     service := NewTaskService(newFakeTaskRepository())
     _, err := service.Get(ctx, 1)
-    if err != httpapi.ErrNotFound {
+    if err != domain.ErrNotFound {
         t.Fatalf("Expected to receive not found error. Received error: %v", err)
     }
 }

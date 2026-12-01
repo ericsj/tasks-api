@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/ericsj/tasks-api/internal/domain"
-	"github.com/ericsj/tasks-api/internal/httpapi"
 	"github.com/ericsj/tasks-api/internal/service/service_deps"
 )
 
@@ -31,14 +30,14 @@ func NewAuthService(
 func (s *AuthService) Register(ctx context.Context, email, password string) (*domain.FilteredUserAttributes, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	if email == "" || len(password) < 12 || len([]byte(password)) > 72 {
-		return nil, httpapi.ErrInvalidCredentialsInput
+		return nil, domain.ErrInvalidCredentialsInput
 	}
 	foundUser, err := s.userRepository.GetByEmail(ctx, email)
-	if err != nil && !errors.Is(err,httpapi.ErrNotFound){
+	if err != nil && !errors.Is(err,domain.ErrNotFound){
 		return nil, err
 	}
 	if foundUser != nil {
-		return nil, httpapi.ErrUserAlreadyExists
+		return nil, domain.ErrUserAlreadyExists
 	}
 	password_hash, err := s.cryptoHandler.GenerateHashFromPassword(password)
 	if err != nil {

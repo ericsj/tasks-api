@@ -1,5 +1,7 @@
 package domain
 
+import "errors"
+
 type Task struct {
 	ID          int    `json:"id"`
 	Title       string `json:"title"`
@@ -17,3 +19,5 @@ type UpdateTaskInput struct {
 	Description string `json:"description"`
 	Done        bool   `json:"done"`
 }
+
+var ErrInvalidTaskInput = errors.New("invalid task input")

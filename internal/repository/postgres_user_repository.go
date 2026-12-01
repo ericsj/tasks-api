@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/ericsj/tasks-api/internal/domain"
-	"github.com/ericsj/tasks-api/internal/httpapi"
 	"github.com/ericsj/tasks-api/internal/service/service_deps"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -31,7 +30,7 @@ func(r *UserPostgresRepository) GetByEmail(ctx context.Context, email string)(*d
 		&foundUser.PasswordHash,
 	)
 	if err == pgx.ErrNoRows {
-		return nil, httpapi.ErrNotFound
+		return nil, domain.ErrNotFound
 	}
 	if err != nil { return  nil, err}
 	return &foundUser, nil

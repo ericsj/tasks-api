@@ -45,7 +45,7 @@ func (s *fakeTaskService) Create(_ context.Context, input domain.CreateTaskInput
 func (s *fakeTaskService) Get(_ context.Context, id int) (domain.Task, error) {
 	task, ok := s.tasks[id]
 	if !ok {
-		return domain.Task{}, ErrNotFound
+		return domain.Task{}, domain.ErrNotFound
 	}
 	return task, nil}
 
@@ -62,7 +62,7 @@ func (s *fakeTaskService) List(_ context.Context, cursor, limit int) ([]domain.T
 
 func (s *fakeTaskService) Update(_ context.Context,id int, input domain.UpdateTaskInput) (domain.Task, error) {
 	if _, ok := s.tasks[id]; !ok {
-		return domain.Task{}, ErrNotFound
+		return domain.Task{}, domain.ErrNotFound
 	}
 	task := domain.Task{
 		ID: id,
@@ -75,7 +75,7 @@ func (s *fakeTaskService) Update(_ context.Context,id int, input domain.UpdateTa
 
 func (s *fakeTaskService) Delete(_ context.Context, id int) error {
 	if _, ok := s.tasks[id]; !ok {
-		return ErrNotFound
+		return domain.ErrNotFound
 	}
 	delete(s.tasks, id)
 	return nil

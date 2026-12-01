@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"context"
-	"errors"
 
 	"github.com/ericsj/tasks-api/internal/domain"
 )
@@ -19,8 +18,3 @@ type ListResponseBody struct {
 	Data []domain.Task `json:"data"`
 	NextCursor *string `json:"nextCursor"`
 }
-
-var ErrUserAlreadyExists = errors.New("User already exists")
-var ErrNotFound = errors.New("task not found")
-var ErrInvalidInput = errors.New("invalid task input")
-var ErrInvalidCredentialsInput = errors.New("make sure email/password are not empty and password length is between 12 and 72 bytes")

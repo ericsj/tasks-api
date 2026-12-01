@@ -166,16 +166,16 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 func parseID(r *http.Request) (int, error) {
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil || id <= 0 {
-		return 0, ErrInvalidInput
+		return 0, domain.ErrInvalidTaskInput
 	}
 	return id, nil
 }
 
 func writeError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, ErrInvalidInput):
+	case errors.Is(err, domain.ErrInvalidTaskInput):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid input"})
-	case errors.Is(err, ErrNotFound):
+	case errors.Is(err, domain.ErrNotFound):
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
 	case errors.Is(err, httputils.ErrInvalidCursor):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid cursor"})
@@ -183,9 +183,9 @@ func writeError(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid limit"})
 	case errors.Is(err, httputils.InvalidLimitRangeErr):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid limit range. Limit value should be between 1 and 100 (inclusive)"})
-	case errors.Is(err, ErrUserAlreadyExists):
+	case errors.Is(err, domain.ErrUserAlreadyExists):
 		writeJSON(w, http.StatusConflict, map[string]string{"error": "user already exists"})
-	case errors.Is(err, ErrInvalidCredentialsInput):
+	case errors.Is(err, domain.ErrInvalidCredentialsInput):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "make sure email/password are not empty and password length is between 12 and 72 bytes"})
 	default:
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
