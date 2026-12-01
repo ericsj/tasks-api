@@ -4,9 +4,15 @@ CREATE TABLE IF NOT EXISTS users (
     email TEXT NOT NULL,
     password_hash TEXT NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT now()
-)
+);
 
 ALTER TABLE tasks
-    ADD COLUMN user_id INTEGER REFERENCES user(id)
+    ADD COLUMN user_id INTEGER NOT NULL;
+
+ALTER TABLE tasks
+ADD CONSTRAINT fk_tasks_users
+FOREIGN KEY (user_id)
+REFERENCES users(id)
+ON DELETE CASCADE;
 
 CREATE INDEX idx_tasks_user_id_id ON tasks(user_id, id)
