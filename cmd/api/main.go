@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 
+	"github.com/ericsj/tasks-api/internal/auth"
 	"github.com/ericsj/tasks-api/internal/httpapi"
 	"github.com/ericsj/tasks-api/internal/repository"
 	"github.com/ericsj/tasks-api/internal/service"
@@ -40,11 +41,21 @@ func main () {
 }
 
 func newHttpHandler(pool *pgxpool.Pool) http.Handler {
-	repo := repository.NewPostgresTaskRepository(pool)
-	service := service.NewTaskService(repo)
-	handler := httpapi.NewTaskHandler(service)
+	// repositories assembly
+	taskRepo := repository.NewPostgresTaskRepository(pool)
+	userRepo := repository.NewPostgresUserRepository(pool)
+	// infra assembly
+	tokenManager, err := auth.NewTokenManager(os.Getenv("JWT_SECRET_B64"))
+	if err != nil {log.Fatal(err)}
+	bcryptAdapter := auth.NewBrcyptAdapter()
+	// services assembly
+	taskService := service.NewTaskService(taskRepo)
+	authService := service.NewAuthService(userRepo,tokenManager,bcryptAdapter)
+	taskHandler := httpapi.NewTaskHandler(taskService)
+	authHandler := httpapi.NewAuthHandler(authService)
 	mux := http.NewServeMux()
-	handler.Register(mux)
+	taskHandler.Register(mux)
+	authHandler.Register(mux)
 	mux.Handle("/swagger/", httpSwagger.Handler(
 		httpSwagger.URL("/swagger/doc.json"),
 	))

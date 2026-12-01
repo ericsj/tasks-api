@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/ericsj/tasks-api/internal/domain"
+	"github.com/ericsj/tasks-api/internal/httpapi"
 	"github.com/ericsj/tasks-api/internal/service/service_deps"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -20,7 +21,7 @@ func NewPostgresUserRepository(pool *pgxpool.Pool) (*UserPostgresRepository) {
 }
 
 func(r *UserPostgresRepository) GetByEmail(ctx context.Context, email string)(*domain.User, error) {
-	const checkUserExistsQuery = `SELECT (id, email, passwordHash) FROM users
+	const checkUserExistsQuery = `SELECT id, email, password_hash FROM users
 		WHERE email = $1
 	`
 	var foundUser domain.User
@@ -30,16 +31,16 @@ func(r *UserPostgresRepository) GetByEmail(ctx context.Context, email string)(*d
 		&foundUser.PasswordHash,
 	)
 	if err == pgx.ErrNoRows {
-		return nil, service_deps.ErrNotFound
+		return nil, httpapi.ErrNotFound
 	}
 	if err != nil { return  nil, err}
 	return &foundUser, nil
 }
 
 func (r *UserPostgresRepository) Create(ctx context.Context, email, passwordHash string) (*domain.FilteredUserAttributes, error) {
-	const createQuery = `INSERT IFilteredUserAttributesNTO users (email, passwordHash)
+	const createQuery = `INSERT INTO users (email, password_hash)
 		VALUES ($1, $2)
-		RETURNING (id, email)
+		RETURNING id, email
 	`
 	var filteredUserAttributes domain.FilteredUserAttributes
 	err := r.pool.QueryRow(ctx, createQuery, email, passwordHash).Scan(

@@ -2,14 +2,12 @@ package service
 
 import (
 	"context"
-	"errors"
 	"strings"
 
 	"github.com/ericsj/tasks-api/internal/domain"
+	"github.com/ericsj/tasks-api/internal/httpapi"
 	"github.com/ericsj/tasks-api/internal/service/service_deps"
 )
-
-var ErrInvalidInput = errors.New("invalid task input")
 
 type TaskService struct {
 	repo service_deps.TaskRepository
@@ -24,7 +22,7 @@ func NewTaskService(repo service_deps.TaskRepository) *TaskService {
 func (s *TaskService) Create(ctx context.Context, input domain.CreateTaskInput) (domain.Task, error) {
 	input.Title = strings.TrimSpace(input.Title)
 	if len(input.Title) == 0 {
-		return domain.Task{}, ErrInvalidInput
+		return domain.Task{}, httpapi.ErrInvalidInput
 	}
 	task := domain.Task{
 		Title:       input.Title,
@@ -35,7 +33,7 @@ func (s *TaskService) Create(ctx context.Context, input domain.CreateTaskInput) 
 
 func (s *TaskService) Get(ctx context.Context, id int) (domain.Task, error) {
 	if id <= 0 {
-		return domain.Task{}, ErrInvalidInput
+		return domain.Task{}, httpapi.ErrInvalidInput
 	}
 	return s.repo.GetById(ctx, id)
 }
@@ -47,7 +45,7 @@ func (s *TaskService) List(ctx context.Context, afterId, limit int) ([]domain.Ta
 func (s *TaskService) Update(ctx context.Context, id int, input domain.UpdateTaskInput) (domain.Task, error) {
 	input.Title = strings.TrimSpace(input.Title)
 	if len(input.Title) == 0 || id <= 0 {
-		return domain.Task{}, ErrInvalidInput
+		return domain.Task{}, httpapi.ErrInvalidInput
 	}
 	task := domain.Task{
 		ID:          id,
@@ -60,7 +58,7 @@ func (s *TaskService) Update(ctx context.Context, id int, input domain.UpdateTas
 
 func (s *TaskService) Delete(ctx context.Context, id int) error {
 	if id < 1 {
-		return ErrInvalidInput
+		return httpapi.ErrInvalidInput
 	}
 	return s.repo.Delete(ctx, id)
 }

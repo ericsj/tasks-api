@@ -9,8 +9,6 @@ import (
 
 	"github.com/ericsj/tasks-api/internal/domain"
 	"github.com/ericsj/tasks-api/internal/httpapi/httputils"
-	"github.com/ericsj/tasks-api/internal/service"
-	"github.com/ericsj/tasks-api/internal/service/service_deps"
 )
 
 type TaskHandler struct {
@@ -168,16 +166,16 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 func parseID(r *http.Request) (int, error) {
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil || id <= 0 {
-		return 0, service.ErrInvalidInput
+		return 0, ErrInvalidInput
 	}
 	return id, nil
 }
 
 func writeError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, service.ErrInvalidInput):
+	case errors.Is(err, ErrInvalidInput):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid input"})
-	case errors.Is(err, service_deps.ErrNotFound):
+	case errors.Is(err, ErrNotFound):
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
 	case errors.Is(err, httputils.ErrInvalidCursor):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid cursor"})
@@ -185,6 +183,8 @@ func writeError(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid limit"})
 	case errors.Is(err, httputils.InvalidLimitRangeErr):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid limit range. Limit value should be between 1 and 100 (inclusive)"})
+	case errors.Is(err, ErrUserAlreadyExists):
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "user already exists"})
 	default:
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
 	}
