@@ -49,7 +49,7 @@ func (m *TokenManager) Parse(raw string) (int, error) {
 			}
 			return m.secret, nil
 		},
-		jwt.WithValidMethods([]string{jwt.SigningMethodES256.Alg()}),
+		jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}),
 		jwt.WithIssuer("tasks-api"),
 		jwt.WithAudience("tasks-api"),
 		jwt.WithExpirationRequired(),

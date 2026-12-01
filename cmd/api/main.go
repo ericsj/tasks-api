@@ -51,15 +51,23 @@ func newHttpHandler(pool *pgxpool.Pool) http.Handler {
 	// services assembly
 	taskService := service.NewTaskService(taskRepo)
 	authService := service.NewAuthService(userRepo,tokenManager,bcryptAdapter)
+	// handlers assembly
 	taskHandler := httpapi.NewTaskHandler(taskService)
 	authHandler := httpapi.NewAuthHandler(authService)
-	mux := http.NewServeMux()
-	taskHandler.Register(mux)
-	authHandler.Register(mux)
-	mux.Handle("/swagger/", httpSwagger.Handler(
+	// mux assembly
+	tasksMux := http.NewServeMux()
+	taskHandler.Register(tasksMux)
+	authMux := http.NewServeMux()
+	authHandler.Register(authMux)
+	// API mux
+	apiMux := http.NewServeMux()
+	apiMux.Handle("/tasks", tokenManager.RequireAuth(tasksMux))
+	apiMux.Handle("/tasks/", tokenManager.RequireAuth(tasksMux))
+	apiMux.Handle("/", authMux)
+	apiMux.Handle("/swagger/", httpSwagger.Handler(
 		httpSwagger.URL("/swagger/doc.json"),
 	))
-	return mux
+	return apiMux
 }
 
 func run() error {
