@@ -28,15 +28,12 @@ func NewAuthService(
 }
 
 func (s *AuthService) Register(ctx context.Context, email, password string) (*domain.FilteredUserAttributes, error) {
-	_, err := s.userRepository.GetByEmail(ctx, email)
-	if err != nil {
-		// treat unexpected error
-		if !errors.Is(err,httpapi.ErrNotFound) {
-			return nil, err
-			// treat user already exists condition
-		} else {
-			return nil, httpapi.ErrUserAlreadyExists
-		}
+	foundUser, err := s.userRepository.GetByEmail(ctx, email)
+	if err != nil && !errors.Is(err,httpapi.ErrNotFound){
+		return nil, err
+	}
+	if foundUser != nil {
+		return nil, httpapi.ErrUserAlreadyExists
 	}
 	password_hash, err := s.cryptoHandler.GenerateHashFromPassword(password)
 	if err != nil {
