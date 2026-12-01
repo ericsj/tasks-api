@@ -4,14 +4,13 @@ import (
 	"net/http"
 
 	"github.com/ericsj/tasks-api/internal/domain"
-	"github.com/ericsj/tasks-api/internal/httpapi/httpapi_deps"
 )
 
 type AuthHandler struct {
-	service httpapi_deps.AuthService
+	service domain.AuthService
 } 
 
-func NewAuthHandler(authService httpapi_deps.AuthService)*AuthHandler {
+func NewAuthHandler(authService domain.AuthService)*AuthHandler {
 	return &AuthHandler{
 		service: authService,
 	}
