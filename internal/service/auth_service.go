@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/ericsj/tasks-api/internal/domain"
 	"github.com/ericsj/tasks-api/internal/httpapi"
@@ -28,6 +29,10 @@ func NewAuthService(
 }
 
 func (s *AuthService) Register(ctx context.Context, email, password string) (*domain.FilteredUserAttributes, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	if email == "" || len(password) < 12 || len([]byte(password)) > 72 {
+		return nil, httpapi.ErrInvalidCredentialsInput
+	}
 	foundUser, err := s.userRepository.GetByEmail(ctx, email)
 	if err != nil && !errors.Is(err,httpapi.ErrNotFound){
 		return nil, err

@@ -185,6 +185,8 @@ func writeError(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid limit range. Limit value should be between 1 and 100 (inclusive)"})
 	case errors.Is(err, ErrUserAlreadyExists):
 		writeJSON(w, http.StatusConflict, map[string]string{"error": "user already exists"})
+	case errors.Is(err, ErrInvalidCredentialsInput):
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "make sure email/password are not empty and password length is between 12 and 72 bytes"})
 	default:
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
 	}
