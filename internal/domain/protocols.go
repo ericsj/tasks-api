@@ -10,10 +10,10 @@ type AuthService interface {
 }
 
 type TaskService interface {
-	Create(ctx context.Context,input CreateTaskInput) (Task, error)
-	Get(ctx context.Context, id int) (Task, error)
-	List(ctx context.Context, afterId, limit int) ([]Task, bool, error)
-	Update(ctx context.Context, id int, input UpdateTaskInput) (Task, error)
-	Delete(ctx context.Context, id int) error
+	Create(ctx context.Context, userId int, input CreateTaskInput) (Task, error)
+	Get(ctx context.Context, userId, id int) (Task, error)
+	List(ctx context.Context, userId, afterId, limit int) ([]Task, bool, error)
+	Update(ctx context.Context, userId, id int, input UpdateTaskInput) (Task, error)
+	Delete(ctx context.Context, userId, id int) error
 }
 

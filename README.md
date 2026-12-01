@@ -1,13 +1,32 @@
 # Tasks API
 
-A REST API built with **Go** that handles CRUD operations a tasks API. For data storage it uses Postgres. It is protected by JWT authentication, and counts with cursor-based pagination.
+A REST API built with **Go** that handles CRUD operations a tasks API.
 
-The task entity has the following attributes:
+## Features
+
+- Persistante data storage using PostgreSQL
+- JWT authentication
+- Swagger documentation
+- Cursor-based pagination
+- Protection agains IDOR (Insecure direct object reference)
+- Organization following clean architecture approach
+
+## Entities
+
+Task:
 
 - ID
 - Title
 - Description
 - Done
+- User ID
+
+User
+
+- ID
+- Email
+- PasswordHash (internal)
+- CreatedAt (internal)
 
 ## Architecture
 
@@ -17,11 +36,11 @@ The code is split into layers following clean architecture:
 cmd/
 ├── api/ entry point (main.go)
 internal/
-├── domain/ types
+├── domain/ entity and error types and interfaces for the use cases implemented in service layer
 ├── httpapi/ connects the https requests to the appropriate services, and deals with their output
 ├── repository/ data persistance layer
 ├── auth/ JWT authentication and password encrypt/decrypt
-├── service/ business rules
+├── service/ use cases implementations
 
 ```
 

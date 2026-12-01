@@ -14,9 +14,9 @@ type UserRepository interface {
 }
 
 type TaskRepository interface {
-	List(ctx context.Context, afterId, limit int) ([]domain.Task, bool, error)
-	GetById(ctx context.Context, id int) (domain.Task, error)
+	List(ctx context.Context, userId, afterId, limit int) ([]domain.Task, bool, error)
+	GetById(ctx context.Context, userId, id int) (domain.Task, error)
 	Create(ctx context.Context, task domain.Task) (domain.Task, error)
 	Update(ctx context.Context, task domain.Task) (domain.Task, error)
-	Delete(ctx context.Context, id int) error
+	Delete(ctx context.Context, userId, id int) error
 }

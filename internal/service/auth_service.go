@@ -73,3 +73,5 @@ func (s *AuthService) Login(ctx context.Context, email, password string) (*domai
 	}
 	return tokenAndUserData, nil
 }
+
+var _ domain.AuthService = (*AuthService)(nil)

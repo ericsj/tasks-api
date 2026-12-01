@@ -18,22 +18,29 @@ func validateTask(mock domain.Task, returned domain.Task, expectedID int) bool {
 		returned.ID == expectedID
 }
 
-func createMocks() (domain.Task, domain.Task) {
+func createMocks() (domain.Task, domain.Task, domain.User) {
+	userMock := domain.User{
+		Id: 1,
+		Email: "foo@bar.baz",
+		PasswordHash: "jijijijij",
+	}
 	taskMock := domain.Task{
 		Title: "foo",
 		Description: "bar",
 		Done: false,
+		UserID: 1,
 	}
 	modifiedTaskMock := domain.Task{
 		ID: 1,
 		Title: "foo2",
 		Description: "bar2",
 		Done: true,
+		UserID: 1,
 	}
-	return taskMock, modifiedTaskMock
+	return taskMock, modifiedTaskMock, userMock
 }
 
-func setupRepo(t *testing.T) (context.Context, *PostgresTaskRepository) {
+func setupRepos(t *testing.T) (context.Context, *PostgresTaskRepository, *UserPostgresRepository) {
 	t.Helper()
 	dbUrl := os.Getenv("TEST_DATABASE_URL")
 	if dbUrl == "" {
@@ -52,21 +59,23 @@ func setupRepo(t *testing.T) (context.Context, *PostgresTaskRepository) {
 	if _, err := pool.Exec(ctx,"TRUNCATE TABLE tasks RESTART IDENTITY"); err != nil {
 		t.Fatalf("Cleaning test table: %v", err)
 	}
-	repo := NewPostgresTaskRepository(pool)
-	return ctx, repo
+	taskRepo := NewPostgresTaskRepository(pool)
+	userRepo := NewPostgresUserRepository(pool)
+	return ctx, taskRepo, userRepo
 }
 
 func TestPostgresTaskRepositoryList(t *testing.T) {
-	taskMock,_ := createMocks()
-	ctx, repo := setupRepo(t)
-	created, err := repo.Create(ctx, taskMock)
+	taskMock,_,userMock := createMocks()
+	ctx, taskRepo, userRepo := setupRepos(t)
+	userRepo.Create(ctx, userMock.Email,userMock.PasswordHash)
+	created, err := taskRepo.Create(ctx, taskMock)
 	if err != nil {
 		t.Fatalf("Create(): %v", err)
 	}
 	if !validateTask(taskMock, created, 1) {
 		t.Fatalf("Create(): Returned created task values are not matching the ones given as argument to Create(). Returned task: %#v",created)
 	}
-	loaded, hasMore, err := repo.List(ctx, 0,1)
+	loaded, hasMore, err := taskRepo.List(ctx, 0,1,1)
 	if err != nil {
 		t.Fatalf("List() task ID: %v. Error: %v", created.ID, err)
 	}
@@ -82,13 +91,15 @@ func TestPostgresTaskRepositoryList(t *testing.T) {
 }
 
 func TestPostgresTaskRepositoryGetByIdFound(t *testing.T) {
-	taskMock,_ := createMocks()
-	ctx, repo := setupRepo(t)
-	created, err := repo.Create(ctx, taskMock)
+	taskMock,_,userMock := createMocks()
+	ctx, taskRepo, userRepo := setupRepos(t)
+	userRepo.Create(ctx, userMock.Email,userMock.PasswordHash)
+	_, err := taskRepo.Create(ctx, taskMock)
+	created, err := taskRepo.Create(ctx, taskMock)
 	if err != nil {
 		t.Fatalf("Create(): %v", err)
 	}
-	loaded, err := repo.GetById(ctx, created.ID)
+	loaded, err := taskRepo.GetById(ctx, userMock.Id, created.ID)
 	if err != nil {
 		t.Fatalf("GetById() with valid ID. task ID: %v. Error: %v", created.ID, err)
 	}
@@ -98,28 +109,29 @@ func TestPostgresTaskRepositoryGetByIdFound(t *testing.T) {
 }
 
 func TestPostgresTaskRepositoryGetByIdNotFound(t *testing.T) {
-	ctx, repo := setupRepo(t)
-	_, err := repo.GetById(ctx, 999)
+	ctx, taskRepo,_ := setupRepos(t)
+	_, err := taskRepo.GetById(ctx, 1, 999)
 	if !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("GetById() with invalid ID. task ID: %v. Error: %v", 999, err)
 	}
 }
 
 func TestPostgresTaskRepositoryUpdate(t *testing.T) {
-	taskMock, modifiedTaskMock := createMocks()
-	ctx, repo := setupRepo(t)
-	created, err := repo.Create(ctx, taskMock)
+	taskMock, modifiedTaskMock, userMock := createMocks()
+	ctx, taskRepo, userRepo := setupRepos(t)
+	userRepo.Create(ctx, userMock.Email, userMock.PasswordHash)
+	created, err := taskRepo.Create(ctx, taskMock)
 	if err != nil {
 		t.Fatalf("Create(): %v", err)
 	}
-	updated, err := repo.Update(ctx, modifiedTaskMock)
+	updated, err := taskRepo.Update(ctx, modifiedTaskMock)
 	if err != nil {
 		t.Fatalf("Update() task ID: %v. Error: %v", updated.ID, err)
 	}
 	if !validateTask(modifiedTaskMock, updated, 1) {
 		t.Fatalf("Update(): task values are not matching the ones given as argument to Update(). Returned task: %#v",created)
 	}
-	loaded, err := repo.GetById(ctx, created.ID)
+	loaded, err := taskRepo.GetById(ctx, userMock.Id, created.ID)
 	if err != nil {
 		t.Fatalf("Update() task ID: %v. Error: %v", created.ID, err)
 	}
@@ -129,17 +141,18 @@ func TestPostgresTaskRepositoryUpdate(t *testing.T) {
 }
 
 func TestPostgresTaskRepositoryDelete(t *testing.T) {
-	taskMock,_ := createMocks()
-	ctx, repo := setupRepo(t)
-	created, err := repo.Create(ctx, taskMock)
+	taskMock,_,userMock := createMocks()
+	ctx, taskRepo, userRepo := setupRepos(t)
+	userRepo.Create(ctx, userMock.Email, userMock.PasswordHash)
+	created, err := taskRepo.Create(ctx, taskMock)
 	if err != nil {
 		t.Fatalf("Create(): %v", err)
 	}
-	err = repo.Delete(ctx, created.ID)
+	err = taskRepo.Delete(ctx, userMock.Id, created.ID)
 	if err != nil {
 		t.Fatalf("Delete() task ID: %v. Error: %v", created.ID, err)
 	}
-	if _,err := repo.GetById(ctx, created.ID); err != domain.ErrNotFound {
+	if _,err := taskRepo.GetById(ctx, userMock.Id, created.ID); err != domain.ErrNotFound {
 		t.Fatalf("Delete() task ID: %v: %v", created.ID, err)
 	}
 }

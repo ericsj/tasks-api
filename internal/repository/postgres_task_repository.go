@@ -21,15 +21,15 @@ func NewPostgresTaskRepository(pool *pgxpool.Pool) *PostgresTaskRepository {
 	}
 }
 
-func (r *PostgresTaskRepository) List(ctx context.Context, afterId, limit int) ([]domain.Task, bool, error) {
+func (r *PostgresTaskRepository) List(ctx context.Context, userId, afterId, limit int) ([]domain.Task, bool, error) {
 	const query = `
 		SELECT id, title, description, done
 		FROM tasks
-		WHERE id > $1
+		WHERE user_id = $1 AND id > $2
 		ORDER BY id
-		LIMIT $2
+		LIMIT $3
 	`
-	rows, err := r.pool.Query(ctx, query, afterId,limit + 1)
+	rows, err := r.pool.Query(ctx, query, userId, afterId, limit + 1)
 	if err != nil {
 		return nil, false, fmt.Errorf("list tasks: %w", err)
 	}
@@ -55,14 +55,14 @@ func (r *PostgresTaskRepository) List(ctx context.Context, afterId, limit int) (
 	return tasks, hasMore, nil
 }
 
-func (r *PostgresTaskRepository) GetById(ctx context.Context, id int) (domain.Task, error) {
+func (r *PostgresTaskRepository) GetById(ctx context.Context, userId, id int) (domain.Task, error) {
 	const query = `
 		SELECT id, title, description, done
 		FROM tasks
-		WHERE id = $1
+		WHERE user_id = $1 AND id = $2
 	`
 	var task domain.Task
-	err := r.pool.QueryRow(ctx, query, id).Scan(
+	err := r.pool.QueryRow(ctx, query, userId, id).Scan(
 		&task.ID,
 		&task.Title,
 		&task.Description,
@@ -79,8 +79,8 @@ func (r *PostgresTaskRepository) GetById(ctx context.Context, id int) (domain.Ta
 
 func (r *PostgresTaskRepository) Create(ctx context.Context, task domain.Task) (domain.Task, error) {
 	const query = `
-		INSERT INTO tasks (title, description, done)
-		VALUES ($1, $2, $3)
+		INSERT INTO tasks (title, description, done, user_id)
+		VALUES ($1, $2, $3, $4)
 		RETURNING id, title, description, done
 	`	
 	var created domain.Task
@@ -89,6 +89,7 @@ func (r *PostgresTaskRepository) Create(ctx context.Context, task domain.Task) (
 		task.Title,
 		task.Description,
 		task.Done,
+		task.UserID,
 	).Scan(
 		&created.ID,
 		&created.Title,
@@ -105,7 +106,7 @@ func (r *PostgresTaskRepository) Update(ctx context.Context, task domain.Task) (
 	const query = `
 		UPDATE tasks
 		SET title = $1, description = $2, done = $3
-		WHERE id = $4
+		WHERE user_id = $4 AND id = $5
 		RETURNING id, title, description, done
 	`	
 	var updated domain.Task
@@ -114,6 +115,7 @@ func (r *PostgresTaskRepository) Update(ctx context.Context, task domain.Task) (
 		task.Title,
 		task.Description,
 		task.Done,
+		task.UserID,
 		task.ID,
 	).Scan(
 		&updated.ID,
@@ -131,14 +133,14 @@ func (r *PostgresTaskRepository) Update(ctx context.Context, task domain.Task) (
 }
 
 
-func (r *PostgresTaskRepository) Delete(ctx context.Context, id int) (error) {
+func (r *PostgresTaskRepository) Delete(ctx context.Context, userId, id int) (error) {
 	const query = `
 		DELETE FROM tasks
-		WHERE id = $1
+		WHERE user_id = $1 AND id = $2
 		RETURNING id, title, description, done
 	`	
 	var deleted domain.Task
-	err := r.pool.QueryRow(ctx, query,id).Scan(
+	err := r.pool.QueryRow(ctx, query, userId, id).Scan(
 		&deleted.ID,
 		&deleted.Title,
 		&deleted.Description,

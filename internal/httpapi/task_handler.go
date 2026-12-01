@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/ericsj/tasks-api/internal/auth"
 	"github.com/ericsj/tasks-api/internal/domain"
 	"github.com/ericsj/tasks-api/internal/httpapi/httputils"
 )
@@ -46,7 +47,12 @@ func (h *TaskHandler) list(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	tasks, hasMore, err := h.service.List(r.Context(), decodedCursor, validatedLimit)
+	userId, ok := auth.UserIDFromContext(r.Context())
+	if !ok {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	tasks, hasMore, err := h.service.List(r.Context(), userId, decodedCursor, validatedLimit)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -78,7 +84,12 @@ func (h *TaskHandler) get(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	task, err := h.service.Get(r.Context(), id)
+	userId, ok := auth.UserIDFromContext(r.Context())
+	if !ok {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	task, err := h.service.Get(r.Context(), userId, id)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -106,7 +117,12 @@ func (h *TaskHandler) update(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
 		return
 	}
-	updatedTask, err := h.service.Update(r.Context(), id, input)
+	userId, ok := auth.UserIDFromContext(r.Context())
+	if !ok {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	updatedTask, err := h.service.Update(r.Context(), userId, id, input)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -129,7 +145,12 @@ func (h *TaskHandler) create(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON"})
 		return
 	}
-	createdTask, err := h.service.Create(r.Context(), input)
+	userId, ok := auth.UserIDFromContext(r.Context())
+	if !ok {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	createdTask, err := h.service.Create(r.Context(), userId, input)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -150,7 +171,12 @@ func (h *TaskHandler) delete(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	if err := h.service.Delete(r.Context(), id); err != nil {
+	userId, ok := auth.UserIDFromContext(r.Context())
+	if !ok {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+	if err := h.service.Delete(r.Context(), userId, id); err != nil {
 		writeError(w, err)
 		return
 	}

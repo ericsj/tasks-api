@@ -7,6 +7,7 @@ type Task struct {
 	Title       string `json:"title"`
 	Description string `json:"description"`
 	Done        bool   `json:"done"`
+	UserID		int    `json:"-"`
 }
 
 type CreateTaskInput struct {
