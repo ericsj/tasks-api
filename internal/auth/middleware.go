@@ -9,6 +9,10 @@ import (
 type contextKey string
 const userIDKey contextKey = "authenticated-user-id"
 
+func ContextWithUserId(ctx context.Context, userId int) context.Context {
+	return context.WithValue(ctx, userIDKey, userId)
+}
+
 func UserIDFromContext(ctx context.Context) (int, bool) {
 	id, ok := ctx.Value(userIDKey).(int)
 	return id, ok

@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ericsj/tasks-api/internal/auth"
 	"github.com/ericsj/tasks-api/internal/domain"
 )
 
@@ -82,11 +83,13 @@ func (s *fakeTaskService) Delete(_ context.Context, userId, id int) error {
 }
 
 func TestHandlerGetByIdSuccess(t *testing.T) {
+	fakeUserId := 1
 	svc := newFakeTaskService(
 		map[int]domain.Task {
 			1:{
 			ID: 1,
 			Title: "foo",
+			UserID: fakeUserId,
 			},
 		},
 	)
@@ -97,7 +100,8 @@ func TestHandlerGetByIdSuccess(t *testing.T) {
 		nil,
 	)
 	responseWritter := httptest.NewRecorder()
-	handler.ServeHTTP(responseWritter, req)
+	ctx := auth.ContextWithUserId(req.Context(), fakeUserId)
+	handler.ServeHTTP(responseWritter, req.WithContext(ctx))
 	if responseWritter.Code != http.StatusOK {
 		t.Fatalf("status = %d; want 200", responseWritter.Code)
 	}
@@ -111,6 +115,7 @@ func TestHandlerGetByIdSuccess(t *testing.T) {
 }
 
 func TestHandlerGetByIdNotFound(t *testing.T) {
+	fakeUserId := 1
 	svc := newFakeTaskService(
 		map[int]domain.Task {
 		},
@@ -122,22 +127,26 @@ func TestHandlerGetByIdNotFound(t *testing.T) {
 		nil,
 	)
 	responseWritter := httptest.NewRecorder()
-	handler.ServeHTTP(responseWritter, req)
+	ctx := auth.ContextWithUserId(req.Context(), fakeUserId)
+	handler.ServeHTTP(responseWritter, req.WithContext(ctx))
 	if responseWritter.Code != http.StatusNotFound {
 		t.Fatalf("status = %d; want 404", responseWritter.Code)
 	}
 }
 
 func TestHandlerList(t *testing.T) {
+	fakeUserId := 1
 	svc := newFakeTaskService(
 		map[int]domain.Task {
 			1:{
 			ID: 1,
 			Title: "foo",
+			UserID: fakeUserId,
 			},
 			2:{
 			ID: 2,
 			Title: "foo",
+			UserID: fakeUserId,
 			},
 		},
 	)
@@ -148,7 +157,8 @@ func TestHandlerList(t *testing.T) {
 		nil,
 	)
 	responseWritter := httptest.NewRecorder()
-	handler.ServeHTTP(responseWritter, req)
+	ctx := auth.ContextWithUserId(req.Context(), fakeUserId)
+	handler.ServeHTTP(responseWritter, req.WithContext(ctx))
 	if responseWritter.Code != http.StatusOK {
 		t.Fatalf("status = %d; want 200", responseWritter.Code)
 	}
@@ -161,11 +171,13 @@ func TestHandlerList(t *testing.T) {
 }}
 
 func TestHandlerCreateSuccess(t *testing.T) {
+	fakeUserId := 1
 	svc := newFakeTaskService(
 		map[int]domain.Task {
 			1:{
 			ID: 1,
 			Title: "foo",
+			UserID: fakeUserId,
 			},
 		},
 	)
@@ -176,7 +188,8 @@ func TestHandlerCreateSuccess(t *testing.T) {
 		strings.NewReader((`{"Title": "new task"}`)),
 	)
 	responseWritter := httptest.NewRecorder()
-	handler.ServeHTTP(responseWritter, req)
+	ctx := auth.ContextWithUserId(req.Context(), fakeUserId)
+	handler.ServeHTTP(responseWritter, req.WithContext(ctx))
 	if responseWritter.Code != http.StatusCreated {
 		t.Fatalf("status = %d; want 201", responseWritter.Code)
 	}
@@ -193,11 +206,13 @@ func TestHandlerCreateSuccess(t *testing.T) {
 }
 
 func TestHandlerCreateInvalidJson(t *testing.T) {
+	fakeUserId := 1
 	svc := newFakeTaskService(
 		map[int]domain.Task {
 			1:{
 			ID: 1,
 			Title: "foo",
+			UserID: 1,
 			},
 		},
 	)
@@ -208,18 +223,21 @@ func TestHandlerCreateInvalidJson(t *testing.T) {
 		strings.NewReader((`{"Title": "new task}`)),
 	)
 	responseWritter := httptest.NewRecorder()
-	handler.ServeHTTP(responseWritter, req)
+	ctx := auth.ContextWithUserId(req.Context(), fakeUserId)
+	handler.ServeHTTP(responseWritter, req.WithContext(ctx))
 	if responseWritter.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d; want 400", responseWritter.Code)
 	}
 }
 
 func TestHandlerUpdateSuccess(t *testing.T) {
+	fakeUserId := 1
 	svc := newFakeTaskService(
 		map[int]domain.Task {
 			1:{
 			ID: 1,
 			Title: "foo",
+			UserID: fakeUserId,
 			},
 		},
 	)
@@ -230,7 +248,8 @@ func TestHandlerUpdateSuccess(t *testing.T) {
 		strings.NewReader((`{"Title": "new task 2"}`)),
 	)
 	responseWritter := httptest.NewRecorder()
-	handler.ServeHTTP(responseWritter, req)
+	ctx := auth.ContextWithUserId(req.Context(), fakeUserId)
+	handler.ServeHTTP(responseWritter, req.WithContext(ctx))
 	if responseWritter.Code != http.StatusOK {
 		t.Fatalf("status = %d; want 200", responseWritter.Code)
 	}
@@ -247,11 +266,13 @@ func TestHandlerUpdateSuccess(t *testing.T) {
 }
 
 func TestHandlerUpdateInvalidJson(t *testing.T) {
+	fakeUserId := 1
 	svc := newFakeTaskService(
 		map[int]domain.Task {
 			1:{
 			ID: 1,
 			Title: "foo",
+			UserID: fakeUserId,
 			},
 		},
 	)
@@ -262,18 +283,21 @@ func TestHandlerUpdateInvalidJson(t *testing.T) {
 		strings.NewReader((`{"Title": "new task}`)),
 	)
 	responseWritter := httptest.NewRecorder()
-	handler.ServeHTTP(responseWritter, req)
+	ctx := auth.ContextWithUserId(req.Context(), fakeUserId)
+	handler.ServeHTTP(responseWritter, req.WithContext(ctx))
 	if responseWritter.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d; want 400", responseWritter.Code)
 	}
 }
 
 func TestHandlerDeleteSuccess(t *testing.T) {
+	fakeUserId := 1
 	svc := newFakeTaskService(
 		map[int]domain.Task {
 			1:{
 			ID: 1,
 			Title: "foo",
+			UserID: fakeUserId,
 			},
 		},
 	)
@@ -284,18 +308,21 @@ func TestHandlerDeleteSuccess(t *testing.T) {
 		nil,
 	)
 	responseWritter := httptest.NewRecorder()
-	handler.ServeHTTP(responseWritter, req)
+	ctx := auth.ContextWithUserId(req.Context(), fakeUserId)
+	handler.ServeHTTP(responseWritter, req.WithContext(ctx))
 	if responseWritter.Code != http.StatusNoContent {
 		t.Fatalf("status = %d; want 204", responseWritter.Code)
 	}
 }
 
 func TestHandlerDeleteNotFound(t *testing.T) {
+	fakeUserId := 1
 	svc := newFakeTaskService(
 		map[int]domain.Task {
 			1:{
 			ID: 1,
 			Title: "foo",
+			UserID: fakeUserId,
 			},
 		},
 	)
@@ -306,7 +333,8 @@ func TestHandlerDeleteNotFound(t *testing.T) {
 		nil,
 	)
 	responseWritter := httptest.NewRecorder()
-	handler.ServeHTTP(responseWritter, req)
+	ctx := auth.ContextWithUserId(req.Context(), fakeUserId)
+	handler.ServeHTTP(responseWritter, req.WithContext(ctx))
 	if responseWritter.Code != http.StatusNotFound {
 		t.Fatalf("status = %d; want 404", responseWritter.Code)
 	}
