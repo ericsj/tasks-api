@@ -2,134 +2,125 @@ package service
 
 import (
 	"context"
-	"errors"
-	"sort"
 	"testing"
 
 	"github.com/ericsj/tasks-api/internal/domain"
+	"github.com/ericsj/tasks-api/internal/service/service_deps"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 )
 
-type fakeTaskRepository struct {
-    tasks map[int]domain.Task
-    nextID int
+type mockTaskRepository struct {
+	mock.Mock
 }
 
-func newFakeTaskRepository() *fakeTaskRepository {
-    return &fakeTaskRepository{
-        tasks: make(map[int]domain.Task),
-        nextID: 1,
-    }
+var _ service_deps.TaskRepository = (*mockTaskRepository)(nil)
+
+func (m *mockTaskRepository) List(ctx context.Context, userId, cursor, limit int) ([]domain.Task, bool, error) {
+	args := m.Called(ctx, userId, cursor, limit)
+	return args.Get(0).([]domain.Task), args.Bool(1), args.Error(2)
 }
 
-func (f *fakeTaskRepository) List(_ context.Context, userId, cursor, limit int) ([]domain.Task, bool, error) {
-	result := make([]domain.Task, 0, len(f.tasks))
-	for _, task := range f.tasks {
-		result = append(result, task)
-	}
-	sort.Slice(result, func(i, j int) bool {
-		return result[i].ID < result[j].ID
-	})
-	return result, false, nil
+func (m *mockTaskRepository) GetById(ctx context.Context, userId, id int) (domain.Task, error) {
+	args := m.Called(ctx, userId, id)
+	return args.Get(0).(domain.Task), args.Error(1)
 }
 
-func (r *fakeTaskRepository) GetById(_ context.Context, userId, id int) (domain.Task, error) {
-	task, ok := r.tasks[id]
-	if !ok {
-		return domain.Task{}, domain.ErrNotFound
-	}
-	return task, nil
+func (m *mockTaskRepository) Create(ctx context.Context, task domain.Task) (domain.Task, error) {
+	args := m.Called(ctx, task)
+	return args.Get(0).(domain.Task), args.Error(1)
 }
 
-func (r *fakeTaskRepository) Create(_ context.Context, task domain.Task) (domain.Task, error) {
-	task.ID = r.nextID
-	r.nextID++
-	r.tasks[task.ID] = task
-	return task, nil
+func (m *mockTaskRepository) Update(ctx context.Context, task domain.Task) (domain.Task, error) {
+	args := m.Called(ctx, task)
+	return args.Get(0).(domain.Task), args.Error(1)
 }
 
-func (r *fakeTaskRepository) Update(_ context.Context, task domain.Task) (domain.Task, error) {
-	if _, ok := r.tasks[task.ID]; !ok {
-		return domain.Task{}, domain.ErrNotFound
-	}
-	r.tasks[task.ID] = task
-	return task, nil
+func (m *mockTaskRepository) Delete(ctx context.Context, userId, id int) error {
+	args := m.Called(ctx, userId, id)
+	return args.Error(0)
 }
 
-func (r *fakeTaskRepository) Delete(_ context.Context, userId, id int) error {
-	if _, ok := r.tasks[id]; !ok {
-		return domain.ErrNotFound
-	}
-	delete(r.tasks, id)
-	return nil
+type contextKey string
+
+func setup(t *testing.T) (*TaskService, *mockTaskRepository, context.Context) {
+	t.Helper()
+	repo := &mockTaskRepository{}
+	repo.Test(t)
+	t.Cleanup(func() { repo.AssertExpectations(t) })
+	ctx := context.WithValue(context.Background(), contextKey("test"), "marker")
+	return NewTaskService(repo), repo, ctx
 }
 
 func TestCreateTrimsFields(t *testing.T) {
-    ctx := context.Background()
-    service := NewTaskService(newFakeTaskRepository())
-    got, err := service.Create(ctx, 1, domain.CreateTaskInput{
-        Title: "  foo ",
-        Description: "  bar ",
-    })
-    if err != nil {
-        t.Fatalf("Create() error %v", err)
-    }
-    if got.Title != "foo" || got.Description != "bar" {
-        t.Fatalf("Create() = %#v", got)
-    }
-    if got.ID != 1 || got.Done {
-        t.Fatalf("unexpected created task: %#v", got)
-    }
+	service, repo, ctx := setup(t)
+	expectedSent := domain.Task{
+		Title:       "foo",
+		Description: "bar",
+		UserID:      1,
+	}
+	stored := expectedSent
+	stored.ID = 1
+	repo.On("Create", ctx, expectedSent).Return(stored, nil).Once()
+	got, err := service.Create(ctx, 1, domain.CreateTaskInput{
+		Title:       "  foo ",
+		Description: "  bar ",
+	})
+	require.NoError(t, err)
+	assert.Equal(t, "foo", got.Title)
+	assert.Equal(t, "bar", got.Description)
+	assert.Equal(t, 1, got.ID)
+	assert.False(t, got.Done)
 }
 
 func TestCreateRejectsEmptyTitle(t *testing.T) {
-    ctx := context.Background()
-    service := NewTaskService(newFakeTaskRepository())
-    _, err := service.Create(ctx, 1, domain.CreateTaskInput{
-        Title: "",
-        Description: "  bar ",
-    })
-    if !errors.Is(err, domain.ErrInvalidTaskInput) {
-        t.Fatalf("Create() should throw ErrInvalidInput when title is empty. Error received: %v", err)
-    }
+	service, repo, ctx := setup(t)
+	_, err := service.Create(ctx, 1, domain.CreateTaskInput{
+		Title:       "",
+		Description: "  bar ",
+	})
+	repo.AssertNumberOfCalls(t, "Create", 0)
+	assert.ErrorIs(t, err, domain.ErrInvalidTaskInput)
 }
 
 func TestGetRejectsInvalidID(t *testing.T) {
-    ctx := context.Background()
-    service := NewTaskService(newFakeTaskRepository())
-    _, err := service.Get(ctx, 1, 0)
-    if !errors.Is(err, domain.ErrInvalidTaskInput) {
-        t.Fatalf("Get() should throw ErrInvalidInput when ID <= 0. Error received: %v", err)
-    }
+	service, repo, ctx := setup(t)
+	_, err := service.Get(ctx, 1, 0)
+	repo.AssertNumberOfCalls(t, "GetById", 0)
+	assert.ErrorIs(t, err, domain.ErrInvalidTaskInput)
 }
 
 func TestGetReturnsFoundTask(t *testing.T) {
-    ctx := context.Background()
-    service := NewTaskService(newFakeTaskRepository())
-    _, err := service.Get(ctx, 1, 1)
-    if err != domain.ErrNotFound {
-        t.Fatalf("Expected to receive not found error. Received error: %v", err)
-    }
+	service, repo, ctx := setup(t)
+	storedTask := domain.Task{
+		Title:       "foo",
+		Description: "bar",
+		UserID:      1,
+		ID:          2,
+		Done:        false,
+	}
+	repo.On("GetById", ctx, 1, 2).Return(storedTask, nil).Once()
+	got, err := service.Get(ctx, 1, 2)
+	require.NoError(t, err)
+	assert.Equal(t, got, storedTask)
 }
 
 func TestUpdateChangesTask(t *testing.T) {
-    ctx := context.Background()
-    service := NewTaskService(newFakeTaskRepository())
-    _, err := service.Create(ctx, 1, domain.CreateTaskInput{
-        Title: "  foo ",
-        Description: "  bar ",
-    })
-    if err != nil {
-        t.Fatal(err)
-    }
-    got, err := service.Update(ctx, 1, 1, domain.UpdateTaskInput{
-        Title: "  foo2 ",
-        Description: "  bar2 ",
-        Done: true,
-    })
-    if err != nil {
-        t.Fatal(err)
-    }
-    if got.ID != 1 || got.Title != "foo2" || got.Description != "bar2" || got.Done == false {
-        t.Fatalf("Create() = %#v", got)
-    }
+	service, repo, ctx := setup(t)
+	storedTask := domain.Task{
+		Title:       "foo2",
+		Description: "bar2",
+		UserID:      1,
+		ID:          2,
+		Done:        true,
+	}
+	repo.On("Update", ctx, storedTask).Return(storedTask, nil).Once()
+	got, err := service.Update(ctx, 1, 2, domain.UpdateTaskInput{
+		Title:       "  foo2 ",
+		Description: "  bar2 ",
+		Done:        true,
+	})
+	require.NoError(t, err)
+	require.Equal(t, got, storedTask)
 }
