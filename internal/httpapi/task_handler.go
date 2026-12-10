@@ -59,12 +59,12 @@ func (h *TaskHandler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	var encodedCursor *string
 	if hasMore == true {
-		lastTaskID := tasks[len(tasks) - 1].ID
+		lastTaskID := tasks[len(tasks)-1].ID
 		encodedCursorVar := httputils.EncodeCursor(lastTaskID)
 		encodedCursor = &encodedCursorVar
 	}
 	responseBody := ListResponseBody{
-		Data: tasks,
+		Data:       tasks,
 		NextCursor: encodedCursor,
 	}
 	writeJSON(w, http.StatusOK, responseBody)
@@ -205,7 +205,7 @@ func writeError(w http.ResponseWriter, err error) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
 	case errors.Is(err, httputils.ErrInvalidCursor):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid cursor"})
-		case errors.Is(err, httputils.InvalidLimitErr):
+	case errors.Is(err, httputils.InvalidLimitErr):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid limit"})
 	case errors.Is(err, httputils.InvalidLimitRangeErr):
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid limit range. Limit value should be between 1 and 100 (inclusive)"})
