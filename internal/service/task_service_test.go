@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/ericsj/tasks-api/internal/domain"
-	"github.com/ericsj/tasks-api/internal/service/service_deps"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
@@ -14,8 +13,6 @@ import (
 type mockTaskRepository struct {
 	mock.Mock
 }
-
-var _ service_deps.TaskRepository = (*mockTaskRepository)(nil)
 
 func (m *mockTaskRepository) List(ctx context.Context, userId, cursor, limit int) ([]domain.Task, bool, error) {
 	args := m.Called(ctx, userId, cursor, limit)
@@ -61,17 +58,14 @@ func TestCreateTrimsFields(t *testing.T) {
 		UserID:      1,
 	}
 	stored := expectedSent
-	stored.ID = 1
+	stored.ID = 2
 	repo.On("Create", ctx, expectedSent).Return(stored, nil).Once()
 	got, err := service.Create(ctx, 1, domain.CreateTaskInput{
 		Title:       "  foo ",
 		Description: "  bar ",
 	})
 	require.NoError(t, err)
-	assert.Equal(t, "foo", got.Title)
-	assert.Equal(t, "bar", got.Description)
-	assert.Equal(t, 1, got.ID)
-	assert.False(t, got.Done)
+	assert.Equal(t, stored, got)
 }
 
 func TestCreateRejectsEmptyTitle(t *testing.T) {
@@ -103,7 +97,7 @@ func TestGetReturnsFoundTask(t *testing.T) {
 	repo.On("GetById", ctx, 1, 2).Return(storedTask, nil).Once()
 	got, err := service.Get(ctx, 1, 2)
 	require.NoError(t, err)
-	assert.Equal(t, got, storedTask)
+	assert.Equal(t, storedTask, got)
 }
 
 func TestUpdateChangesTask(t *testing.T) {
