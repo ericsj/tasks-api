@@ -1,6 +1,7 @@
 # Tasks API
 
 A RESTful API written in Go that supports CRUD operations for the "tasks" entity. It also includes endpoints for registration and login.
+PS: This is a WIP project and I'm aware of the low test coverage. I am gradually increasing the coverage whenever I have time.
 
 ## Features
 
