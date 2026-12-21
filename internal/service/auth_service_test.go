@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/ericsj/tasks-api/internal/domain"
@@ -79,4 +80,37 @@ func TestRegisterSuccess(t *testing.T) {
 	got, err := authService.Register(ctx, email, password)
 	require.NoError(t, err)
 	assert.Equal(t, userMock, got)
+}
+
+func TestRegisterRejectsInvalidPasswords(t *testing.T) {
+	testCases := []struct {
+		name     string
+		password string
+	}{
+		{
+			name:     "empty password",
+			password: "",
+		},
+		{
+			name:     "too short password",
+			password: "b",
+		},
+		{
+			name:     "too long password",
+			password: strings.Repeat("a", 73),
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, authService, userRepo, cryptoHandler, _ := setupAuthTests(t)
+			email := "foo@bar.com"
+			got, err := authService.Register(ctx, email, tc.password)
+			require.ErrorIs(t, err, domain.ErrInvalidCredentialsInput)
+			assert.Nil(t, got)
+			userRepo.AssertNotCalled(t, "GetByEmail", mock.Anything, mock.Anything)
+			cryptoHandler.AssertNotCalled(t, "GenerateHashFromPassword", mock.Anything)
+			userRepo.AssertNotCalled(t, "Create", mock.Anything, mock.Anything, mock.Anything)
+		})
+	}
 }
