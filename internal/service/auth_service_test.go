@@ -54,6 +54,19 @@ func (m *tokenManagerMock) Parse(raw string) (int, error) {
 	return args.Int(0), args.Error(1)
 }
 
+func getUserMock() (*domain.User, *domain.FilteredUserAttributes, string) {
+	userMock := &domain.User{
+		Id:    1,
+		Email: "foo@bar.com",
+	}
+	filteredAttributesUserMock := &domain.FilteredUserAttributes{
+		Id:    1,
+		Email: "foo@bar.com",
+	}
+	password := "abcabcabcabc"
+	return userMock, filteredAttributesUserMock, password
+}
+
 func setupAuthTests(t *testing.T) (context.Context, *AuthService, *userRepositoryMock, *cryptoHandlerMock, *tokenManagerMock) {
 	t.Helper()
 	userRepo := userRepositoryMock{}
@@ -67,19 +80,14 @@ func setupAuthTests(t *testing.T) (context.Context, *AuthService, *userRepositor
 
 func TestRegisterSuccess(t *testing.T) {
 	ctx, authService, userRepo, cryptoHandler, _ := setupAuthTests(t)
-	email := "foo@bar.com"
-	password := "abcabcabcabc"
 	passwordHash := "efg"
-	userMock := &domain.FilteredUserAttributes{
-		Id:    1,
-		Email: email,
-	}
-	userRepo.On("GetByEmail", ctx, email).Return(nil, domain.ErrNotFound).Once()
+	userMock, filteredAttributesUserMock, password := getUserMock()
+	userRepo.On("GetByEmail", ctx, userMock.Email).Return(nil, domain.ErrNotFound).Once()
 	cryptoHandler.On("GenerateHashFromPassword", password).Return(passwordHash, nil).Once()
-	userRepo.On("Create", ctx, email, passwordHash).Return(userMock, nil).Once()
-	got, err := authService.Register(ctx, email, password)
+	userRepo.On("Create", ctx, userMock.Email, passwordHash).Return(filteredAttributesUserMock, nil).Once()
+	got, err := authService.Register(ctx, userMock.Email, password)
 	require.NoError(t, err)
-	assert.Equal(t, userMock, got)
+	assert.Equal(t, filteredAttributesUserMock, got)
 }
 
 func TestRegisterRejectsInvalidPasswords(t *testing.T) {
@@ -113,4 +121,15 @@ func TestRegisterRejectsInvalidPasswords(t *testing.T) {
 			userRepo.AssertNotCalled(t, "Create", mock.Anything, mock.Anything, mock.Anything)
 		})
 	}
+}
+
+func TestRegisterRejectsWhenEmailIsBeingUsed(t *testing.T) {
+	ctx, authService, userRepo, cryptoHandler, _ := setupAuthTests(t)
+	userMock, _, password := getUserMock()
+	userRepo.On("GetByEmail", ctx, userMock.Email).Return(userMock, nil).Once()
+	cryptoHandler.AssertNotCalled(t, "GenerateHashFromPassword", mock.Anything)
+	userRepo.AssertNotCalled(t, "Create", mock.Anything, mock.Anything, mock.Anything)
+	got, err := authService.Register(ctx, userMock.Email, password)
+	assert.ErrorIs(t, err, domain.ErrUserAlreadyExists)
+	assert.Nil(t, got)
 }
