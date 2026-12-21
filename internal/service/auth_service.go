@@ -23,7 +23,7 @@ func NewAuthService(
 	return &AuthService{
 		userRepository: userRepository,
 		tokenManager:   tokenManager,
-		cryptoHandler: cryptoHandler,
+		cryptoHandler:  cryptoHandler,
 	}
 }
 
@@ -33,7 +33,7 @@ func (s *AuthService) Register(ctx context.Context, email, password string) (*do
 		return nil, domain.ErrInvalidCredentialsInput
 	}
 	foundUser, err := s.userRepository.GetByEmail(ctx, email)
-	if err != nil && !errors.Is(err,domain.ErrNotFound){
+	if err != nil && !errors.Is(err, domain.ErrNotFound) {
 		return nil, err
 	}
 	if foundUser != nil {
