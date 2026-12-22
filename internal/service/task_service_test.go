@@ -100,8 +100,31 @@ func TestGetReturnsFoundTask(t *testing.T) {
 	assert.Equal(t, storedTask, got)
 }
 
+func TestList(t *testing.T) {
+	service, repo, ctx := setup(t)
+	userId := 1
+	afterId := 2
+	limit := 3
+	hasMore := true
+	tasksMock := []domain.Task{
+		{
+			Title:       "foo2",
+			Description: "bar2",
+			UserID:      1,
+			ID:          2,
+			Done:        true,
+		},
+	}
+	repo.On("List", ctx, userId, afterId, limit).Return(tasksMock, hasMore, nil).Once()
+	tasks, hasMoreReturned, err := service.List(ctx, userId, afterId, limit)
+	require.NoError(t, err)
+	assert.Equal(t, tasks, tasksMock)
+	assert.Equal(t, hasMore, hasMoreReturned)
+}
+
 func TestUpdateChangesTask(t *testing.T) {
 	service, repo, ctx := setup(t)
+
 	storedTask := domain.Task{
 		Title:       "foo2",
 		Description: "bar2",
