@@ -41,35 +41,40 @@ func (m *mockTaskRepository) Delete(ctx context.Context, userId, id int) error {
 
 type contextKey string
 
-func setup(t *testing.T) (*TaskService, *mockTaskRepository, context.Context) {
+func setup(t *testing.T) (*TaskService, *mockTaskRepository, context.Context, domain.Task) {
 	t.Helper()
 	repo := &mockTaskRepository{}
 	repo.Test(t)
 	t.Cleanup(func() { repo.AssertExpectations(t) })
 	ctx := context.WithValue(context.Background(), contextKey("test"), "marker")
-	return NewTaskService(repo), repo, ctx
-}
-
-func TestCreateTrimsFields(t *testing.T) {
-	service, repo, ctx := setup(t)
-	expectedSent := domain.Task{
+	taskMock := domain.Task{
 		Title:       "foo",
 		Description: "bar",
 		UserID:      1,
+		ID:          2,
+		Done:        false,
 	}
-	stored := expectedSent
-	stored.ID = 2
-	repo.On("Create", ctx, expectedSent).Return(stored, nil).Once()
-	got, err := service.Create(ctx, 1, domain.CreateTaskInput{
+	return NewTaskService(repo), repo, ctx, taskMock
+}
+
+func TestCreateTrimsFields(t *testing.T) {
+	service, repo, ctx, expectedSent := setup(t)
+	createInput := domain.Task{
+		Title:       expectedSent.Title,
+		Description: expectedSent.Description,
+		UserID:      expectedSent.UserID,
+	}
+	repo.On("Create", ctx, createInput).Return(expectedSent, nil).Once()
+	got, err := service.Create(ctx, expectedSent.UserID, domain.CreateTaskInput{
 		Title:       "  foo ",
 		Description: "  bar ",
 	})
 	require.NoError(t, err)
-	assert.Equal(t, stored, got)
+	assert.Equal(t, expectedSent, got)
 }
 
 func TestCreateRejectsEmptyTitle(t *testing.T) {
-	service, repo, ctx := setup(t)
+	service, repo, ctx, _ := setup(t)
 	_, err := service.Create(ctx, 1, domain.CreateTaskInput{
 		Title:       "",
 		Description: "  bar ",
@@ -79,21 +84,14 @@ func TestCreateRejectsEmptyTitle(t *testing.T) {
 }
 
 func TestGetRejectsInvalidID(t *testing.T) {
-	service, repo, ctx := setup(t)
+	service, repo, ctx, _ := setup(t)
 	_, err := service.Get(ctx, 1, 0)
 	repo.AssertNumberOfCalls(t, "GetById", 0)
 	assert.ErrorIs(t, err, domain.ErrInvalidTaskInput)
 }
 
 func TestGetReturnsFoundTask(t *testing.T) {
-	service, repo, ctx := setup(t)
-	storedTask := domain.Task{
-		Title:       "foo",
-		Description: "bar",
-		UserID:      1,
-		ID:          2,
-		Done:        false,
-	}
+	service, repo, ctx, storedTask := setup(t)
 	repo.On("GetById", ctx, 1, 2).Return(storedTask, nil).Once()
 	got, err := service.Get(ctx, 1, 2)
 	require.NoError(t, err)
@@ -101,20 +99,12 @@ func TestGetReturnsFoundTask(t *testing.T) {
 }
 
 func TestList(t *testing.T) {
-	service, repo, ctx := setup(t)
-	userId := 1
+	service, repo, ctx, taskMock := setup(t)
+	userId := taskMock.UserID
 	afterId := 2
 	limit := 3
 	hasMore := true
-	tasksMock := []domain.Task{
-		{
-			Title:       "foo2",
-			Description: "bar2",
-			UserID:      1,
-			ID:          2,
-			Done:        true,
-		},
-	}
+	tasksMock := []domain.Task{taskMock}
 	repo.On("List", ctx, userId, afterId, limit).Return(tasksMock, hasMore, nil).Once()
 	tasks, hasMoreReturned, err := service.List(ctx, userId, afterId, limit)
 	require.NoError(t, err)
@@ -122,22 +112,74 @@ func TestList(t *testing.T) {
 	assert.Equal(t, hasMore, hasMoreReturned)
 }
 
-func TestUpdateChangesTask(t *testing.T) {
-	service, repo, ctx := setup(t)
-
-	storedTask := domain.Task{
-		Title:       "foo2",
-		Description: "bar2",
-		UserID:      1,
-		ID:          2,
-		Done:        true,
-	}
+func TestUpdateTrimsFields(t *testing.T) {
+	service, repo, ctx, storedTask := setup(t)
 	repo.On("Update", ctx, storedTask).Return(storedTask, nil).Once()
-	got, err := service.Update(ctx, 1, 2, domain.UpdateTaskInput{
-		Title:       "  foo2 ",
-		Description: "  bar2 ",
-		Done:        true,
+	got, err := service.Update(ctx, storedTask.UserID, storedTask.ID, domain.UpdateTaskInput{
+		Title:       "  foo ",
+		Description: " bar ",
+		Done:        storedTask.Done,
+	})
+	require.NoError(t, err)
+	require.Equal(t, got.Title, storedTask.Title)
+}
+
+func TestUpdateReturnsErrorWithInvalidFields(t *testing.T) {
+	testCases := []struct {
+		name  string
+		title string
+		id    int
+	}{
+		{
+			name:  "Empty title",
+			title: "",
+			id:    1,
+		},
+		{
+			name:  "Id below accepted ID range",
+			title: "foo",
+			id:    0,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			service, repo, ctx, _ := setup(t)
+			userIdMock := 1
+			repo.AssertNotCalled(t, "Update", mock.Anything, mock.Anything)
+			got, err := service.Update(ctx, userIdMock, tc.id, domain.UpdateTaskInput{
+				Title: tc.title,
+			})
+			assert.Equal(t, domain.Task{}, got)
+			assert.ErrorIs(t, err, domain.ErrInvalidTaskInput)
+		})
+	}
+}
+
+func TestUpdateReturnsChangedTask(t *testing.T) {
+	service, repo, ctx, storedTask := setup(t)
+	repo.On("Update", ctx, storedTask).Return(storedTask, nil).Once()
+	got, err := service.Update(ctx, storedTask.UserID, storedTask.ID, domain.UpdateTaskInput{
+		Title:       storedTask.Title,
+		Description: storedTask.Description,
+		Done:        storedTask.Done,
 	})
 	require.NoError(t, err)
 	require.Equal(t, got, storedTask)
+}
+
+func TestDeleteReturnsErrorWithInvalidId(t *testing.T) {
+	service, repo, ctx, _ := setup(t)
+	userIdMock := 1
+	invalidIdMock := 0
+	repo.AssertNotCalled(t, "Delete", mock.Anything, mock.Anything)
+	err := service.Delete(ctx, userIdMock, invalidIdMock)
+	assert.ErrorIs(t, err, domain.ErrInvalidTaskInput)
+}
+
+func TestDeleteCallsRepoCorrectly(t *testing.T) {
+	service, repo, ctx, storedTask := setup(t)
+	repo.On("Delete", ctx, storedTask.UserID, storedTask.ID).Return(nil).Once()
+	err := service.Delete(ctx, storedTask.UserID, storedTask.ID)
+	require.NoError(t, err)
 }
