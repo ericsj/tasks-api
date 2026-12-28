@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -15,7 +16,9 @@ import (
 	"github.com/ericsj/tasks-api/internal/auth"
 	"github.com/ericsj/tasks-api/internal/domain"
 	"github.com/ericsj/tasks-api/internal/httpapi/httputils"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 )
 
 type mockTaskService struct {
@@ -291,5 +294,124 @@ func TestHandlerDeleteNotFound(t *testing.T) {
 	handler.ServeHTTP(responseWritter, req.WithContext(ctx))
 	if responseWritter.Code != http.StatusNotFound {
 		t.Fatalf("status = %d; want 404", responseWritter.Code)
+	}
+}
+
+func TestHandlerListReturnsLastTaskIdAsNextCursorWhenHasMore(t *testing.T) {
+	fakeUserId := 2
+	svc := newMockTaskService(t)
+	ctx := auth.ContextWithUserId(context.Background(), fakeUserId)
+	svc.On("List", ctx, fakeUserId, 0, 2).
+		Return([]domain.Task{{ID: 11}, {ID: 12}}, true, nil).Once()
+	req := httptest.NewRequest(http.MethodGet, "/tasks?limit=2", nil).WithContext(ctx)
+	rec := httptest.NewRecorder()
+
+	createAndRegisterHandler(svc).ServeHTTP(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+	var got ListResponseBody
+	require.NoError(t, json.NewDecoder(rec.Body).Decode(&got))
+	require.NotNil(t, got.NextCursor)
+	assert.Equal(t, httputils.EncodeCursor(12), *got.NextCursor)
+}
+
+func TestHandlerReturnsBadRequestWhenInputIsInvalid(t *testing.T) {
+	tests := []struct {
+		name, method, target, body, wantError string
+	}{
+		{"list with malformed cursor", http.MethodGet, "/tasks?cursor=!", "", "Invalid cursor"},
+		{"list with non-numeric limit", http.MethodGet, "/tasks?limit=abc", "", "Invalid limit"},
+		{"list with limit above 100", http.MethodGet, "/tasks?limit=101", "", "Invalid limit range. Limit value should be between 1 and 100 (inclusive)"},
+		{"get with non-numeric id", http.MethodGet, "/tasks/abc", "", "invalid input"},
+		{"update with id zero", http.MethodPut, "/tasks/0", `{}`, "invalid input"},
+		{"delete with id zero", http.MethodDelete, "/tasks/0", "", "invalid input"},
+		{"create with more than one JSON value in body", http.MethodPost, "/tasks", `{}{}`, "invalid JSON"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := auth.ContextWithUserId(context.Background(), 1)
+			req := httptest.NewRequest(tt.method, tt.target, strings.NewReader(tt.body)).WithContext(ctx)
+			rec := httptest.NewRecorder()
+
+			createAndRegisterHandler(newMockTaskService(t)).ServeHTTP(rec, req)
+
+			assert.Equal(t, http.StatusBadRequest, rec.Code)
+			assert.JSONEq(t, fmt.Sprintf(`{"error":%q}`, tt.wantError), rec.Body.String())
+		})
+	}
+}
+
+func TestHandlerReturnsUnauthorizedWhenUserIsNotInContext(t *testing.T) {
+	tests := []struct{ method, target string }{
+		{http.MethodGet, "/tasks"},
+		{http.MethodGet, "/tasks/1"},
+		{http.MethodPost, "/tasks"},
+		{http.MethodPut, "/tasks/1"},
+		{http.MethodDelete, "/tasks/1"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.method+" "+tt.target, func(t *testing.T) {
+			req := httptest.NewRequest(tt.method, tt.target, strings.NewReader(`{}`))
+			rec := httptest.NewRecorder()
+
+			createAndRegisterHandler(newMockTaskService(t)).ServeHTTP(rec, req)
+
+			assert.Equal(t, http.StatusUnauthorized, rec.Code)
+		})
+	}
+}
+
+func TestHandlerReturnsInternalErrorWhenServiceFails(t *testing.T) {
+	fakeUserId := 1
+	ctx := auth.ContextWithUserId(context.Background(), fakeUserId)
+	serviceErr := errors.New("database is down")
+	tests := []struct {
+		name, method, target string
+		setup                func(svc *mockTaskService)
+	}{
+		{"list", http.MethodGet, "/tasks", func(svc *mockTaskService) {
+			svc.On("List", ctx, fakeUserId, 0, 20).Return([]domain.Task(nil), false, serviceErr).Once()
+		}},
+		{"create", http.MethodPost, "/tasks", func(svc *mockTaskService) {
+			svc.On("Create", ctx, fakeUserId, domain.CreateTaskInput{}).Return(domain.Task{}, serviceErr).Once()
+		}},
+		{"update", http.MethodPut, "/tasks/1", func(svc *mockTaskService) {
+			svc.On("Update", ctx, fakeUserId, 1, domain.UpdateTaskInput{}).Return(domain.Task{}, serviceErr).Once()
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			svc := newMockTaskService(t)
+			tt.setup(svc)
+			req := httptest.NewRequest(tt.method, tt.target, strings.NewReader(`{}`)).WithContext(ctx)
+			rec := httptest.NewRecorder()
+
+			createAndRegisterHandler(svc).ServeHTTP(rec, req)
+
+			assert.Equal(t, http.StatusInternalServerError, rec.Code)
+			assert.JSONEq(t, `{"error":"internal error"}`, rec.Body.String())
+		})
+	}
+}
+
+// Auth errors are never returned by the task routes, so writeError is called directly.
+func TestWriteErrorMapsAuthErrorsToStatusAndMessage(t *testing.T) {
+	tests := []struct {
+		err        error
+		wantStatus int
+		wantError  string
+	}{
+		{domain.ErrUserAlreadyExists, http.StatusConflict, "user already exists"},
+		{domain.ErrInvalidCredentialsInput, http.StatusBadRequest, "make sure email/password are not empty and password length is between 12 and 72 bytes"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.wantError, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+
+			writeError(rec, tt.err)
+
+			assert.Equal(t, tt.wantStatus, rec.Code)
+			assert.JSONEq(t, fmt.Sprintf(`{"error":%q}`, tt.wantError), rec.Body.String())
+		})
 	}
 }
