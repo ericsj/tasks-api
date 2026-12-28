@@ -51,7 +51,7 @@ func TestAuthHandler(t *testing.T) {
 		wantBody      string
 	}{
 		{
-			name:          "register success",
+			name:          "register returns 201 with created user",
 			path:          "/register",
 			body:          validBody,
 			serviceMethod: "Register",
@@ -60,14 +60,14 @@ func TestAuthHandler(t *testing.T) {
 			wantBody:      `{"Id":1,"Email":"foo@bar.com"}`,
 		},
 		{
-			name:       "register invalid JSON",
+			name:       "register returns 400 when body is invalid JSON",
 			path:       "/register",
 			body:       `{`,
 			wantStatus: http.StatusBadRequest,
 			wantBody:   `{"error":"invalid JSON"}`,
 		},
 		{
-			name:          "register service error",
+			name:          "register returns 409 when user already exists",
 			path:          "/register",
 			body:          validBody,
 			serviceMethod: "Register",
@@ -76,7 +76,7 @@ func TestAuthHandler(t *testing.T) {
 			wantBody:      `{"error":"user already exists"}`,
 		},
 		{
-			name:          "login success",
+			name:          "login returns 200 with token and user",
 			path:          "/login",
 			body:          validBody,
 			serviceMethod: "Login",
@@ -85,14 +85,14 @@ func TestAuthHandler(t *testing.T) {
 			wantBody:      `{"Token":"token","User":{"Id":1,"Email":"foo@bar.com"}}`,
 		},
 		{
-			name:       "login invalid JSON",
+			name:       "login returns 400 when body is invalid JSON",
 			path:       "/login",
 			body:       `{`,
 			wantStatus: http.StatusBadRequest,
 			wantBody:   `{"error":"invalid JSON"}`,
 		},
 		{
-			name:          "login service error",
+			name:          "login returns 404 when user is not found",
 			path:          "/login",
 			body:          validBody,
 			serviceMethod: "Login",
